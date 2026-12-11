@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const productRoutes = require('./routes/productRoutes');
+const searchRoutes = require('./routes/searchRoutes');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
 // Create the Express application instance
@@ -20,8 +21,9 @@ app.get('/api/health', (req, res) => {
   });
 });
 
-// Product read routes
+// Product and search routes
 app.use('/api/products', productRoutes);
+app.use('/api/search', searchRoutes);
 
 // Handle unknown routes and centralized errors consistently
 app.use(notFoundHandler);

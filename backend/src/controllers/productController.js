@@ -1,4 +1,5 @@
 const productRepository = require('../repositories/productRepository');
+const searchService = require('../services/searchService');
 const HttpError = require('../utils/httpError');
 
 /**
@@ -30,6 +31,7 @@ function listProducts(req, res, next) {
 function createProduct(req, res, next) {
   try {
     const createdProduct = productRepository.createProduct(req.validatedProduct);
+    searchService.syncSearchIndex();
 
     res.status(201).json({
       success: true,
@@ -52,6 +54,8 @@ function updateProduct(req, res, next) {
       return next(new HttpError(404, `Product with ID ${id} not found`));
     }
 
+    searchService.syncSearchIndex();
+
     res.status(200).json({
       success: true,
       data: updatedProduct,
@@ -72,6 +76,8 @@ function updateProductStock(req, res, next) {
     if (!updatedProduct) {
       return next(new HttpError(404, `Product with ID ${id} not found`));
     }
+
+    searchService.syncSearchIndex();
 
     res.status(200).json({
       success: true,
