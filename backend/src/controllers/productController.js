@@ -6,14 +6,11 @@ const productRepository = require('../repositories/productRepository');
  */
 function listProducts(req, res, next) {
   try {
-    const category =
-      typeof req.query.category === 'string' ? req.query.category.trim() : '';
-    const brand =
-      typeof req.query.brand === 'string' ? req.query.brand.trim() : '';
+    const { category, brand } = req.validatedQuery || {};
 
     const products = productRepository.getProducts({
-      category: category || undefined,
-      brand: brand || undefined,
+      category,
+      brand,
     });
 
     res.status(200).json({

@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const productRoutes = require('./routes/productRoutes');
+const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
 // Create the Express application instance
 const app = express();
@@ -22,14 +23,9 @@ app.get('/api/health', (req, res) => {
 // Product read routes
 app.use('/api/products', productRoutes);
 
-// Centralized error handler so database/server errors return consistent JSON
-app.use((err, req, res, next) => {
-  console.error('Unhandled server error:', err.message);
-  res.status(500).json({
-    success: false,
-    message: 'Internal server error',
-  });
-});
+// Handle unknown routes and centralized errors consistently
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 // Export the app so server.js can start it (and tests can import it later)
 module.exports = app;
