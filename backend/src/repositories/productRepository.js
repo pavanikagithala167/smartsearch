@@ -1,4 +1,28 @@
 const db = require('../../db/database');
+const HttpError = require('../utils/httpError');
+
+const PRODUCT_COLUMNS = `
+  id,
+  name,
+  category,
+  brand,
+  price,
+  stock_quantity AS stockQuantity,
+  popularity_score AS popularityScore,
+  search_frequency AS searchFrequency
+`;
+
+function isUniqueConstraintError(error) {
+  if (!error || error.code !== 'ERR_SQLITE_ERROR') {
+    return false;
+  }
+
+  return (
+    error.errcode === 1555 ||
+    error.errcode === 2067 ||
+    /UNIQUE constraint failed|PRIMARY KEY constraint failed/i.test(error.message)
+  );
+}
 
 /**
  * Fetch products from SQLite with optional category and brand filters.
@@ -22,14 +46,7 @@ function getProducts({ category, brand } = {}) {
 
   const sql = `
     SELECT
-      id,
-      name,
-      category,
-      brand,
-      price,
-      stock_quantity AS stockQuantity,
-      popularity_score AS popularityScore,
-      search_frequency AS searchFrequency
+      ${PRODUCT_COLUMNS}
     FROM products
     ${whereClause}
     ORDER BY id ASC
@@ -39,6 +56,88 @@ function getProducts({ category, brand } = {}) {
   return stmt.all(...params);
 }
 
+/**
+ * Fetch a single product by its integer primary key ID.
+ */
+function getProductById(id) {
+  const stmt = db.prepare(`
+    SELECT
+      ${PRODUCT_COLUMNS}
+    FROM products
+    WHERE id = ?
+  `);
+
+  return stmt.get(id) || null;
+}
+
+/**
+ * Insert a new product and return the created record in camelCase format.
+ */
+function createProduct({
+  name,
+  category,
+  brand,
+  price,
+  stockQuantity,
+  popularityScore,
+  searchFrequency = 0,
+}) {
+  const stmt = db.prepare(`
+    INSERT INTO products (
+      name,
+      category,
+      brand,
+      price,
+      stock_quantity,
+      popularity_score,
+      search_frequency
+    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  try {
+    const result = stmt.run(
+      name,
+      category,
+      brand,
+      price,
+      stockQuantity,
+      popularityScore,
+      searchFrequency
+    );
+
+    return getProductById(Number(result.lastInsertRowid));
+  } catch (error) {
+    if (isUniqueConstraintError(error)) {
+      throw new HttpError(
+        409,
+        'Product conflict: a product with this unique identifier already exists'
+      );
+    }
+    throw error;
+  }
+}
+
+/**
+ * Update only stock_quantity for a product by ID. Returns updated product or null if not found.
+ */
+function updateProductStock(id, stockQuantity) {
+  const stmt = db.prepare(`
+    UPDATE products
+    SET stock_quantity = ?
+    WHERE id = ?
+  `);
+
+  const result = stmt.run(stockQuantity, id);
+  if (result.changes === 0) {
+    return null;
+  }
+
+  return getProductById(id);
+}
+
 module.exports = {
   getProducts,
+  getProductById,
+  createProduct,
+  updateProductStock,
 };
