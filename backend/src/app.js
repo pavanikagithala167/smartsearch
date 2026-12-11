@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const productRoutes = require('./routes/productRoutes');
 
 // Create the Express application instance
 const app = express();
@@ -15,6 +16,18 @@ app.get('/api/health', (req, res) => {
   res.status(200).json({
     success: true,
     message: 'SearchSmart X backend is running',
+  });
+});
+
+// Product read routes
+app.use('/api/products', productRoutes);
+
+// Centralized error handler so database/server errors return consistent JSON
+app.use((err, req, res, next) => {
+  console.error('Unhandled server error:', err.message);
+  res.status(500).json({
+    success: false,
+    message: 'Internal server error',
   });
 });
 
