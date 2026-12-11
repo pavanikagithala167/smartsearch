@@ -41,6 +41,27 @@ function createProduct(req, res, next) {
 }
 
 /**
+ * PATCH /api/products/:id
+ */
+function updateProduct(req, res, next) {
+  try {
+    const { id, updates } = req.validatedProductUpdate;
+    const updatedProduct = productRepository.updateProduct(id, updates);
+
+    if (!updatedProduct) {
+      return next(new HttpError(404, `Product with ID ${id} not found`));
+    }
+
+    res.status(200).json({
+      success: true,
+      data: updatedProduct,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
  * PATCH /api/products/:id/stock
  */
 function updateProductStock(req, res, next) {
@@ -64,5 +85,6 @@ function updateProductStock(req, res, next) {
 module.exports = {
   listProducts,
   createProduct,
+  updateProduct,
   updateProductStock,
 };

@@ -3,6 +3,7 @@ const productController = require('../controllers/productController');
 const validateProductQuery = require('../middleware/validateProductQuery');
 const {
   validateCreateProduct,
+  validateUpdateProduct,
   validateStockUpdate,
 } = require('../middleware/validateProduct');
 
@@ -16,5 +17,8 @@ router.post('/', validateCreateProduct, productController.createProduct);
 
 // PATCH /api/products/:id/stock (update only stock quantity)
 router.patch('/:id/stock', validateStockUpdate, productController.updateProductStock);
+
+// PATCH /api/products/:id (update product details, excluding stockQuantity)
+router.patch('/:id', validateUpdateProduct, productController.updateProduct);
 
 module.exports = router;

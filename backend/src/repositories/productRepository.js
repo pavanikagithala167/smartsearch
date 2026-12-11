@@ -117,6 +117,50 @@ function createProduct({
   }
 }
 
+const UPDATABLE_COLUMN_MAP = {
+  name: 'name',
+  category: 'category',
+  brand: 'brand',
+  price: 'price',
+  popularityScore: 'popularity_score',
+  searchFrequency: 'search_frequency',
+};
+
+/**
+ * Update allowed product detail fields (excluding stock_quantity) by ID.
+ * Returns the updated product or null if no matching product exists.
+ */
+function updateProduct(id, updates) {
+  const setClauses = [];
+  const params = [];
+
+  for (const [field, column] of Object.entries(UPDATABLE_COLUMN_MAP)) {
+    if (updates[field] !== undefined) {
+      setClauses.push(`${column} = ?`);
+      params.push(updates[field]);
+    }
+  }
+
+  if (setClauses.length === 0) {
+    return null;
+  }
+
+  params.push(id);
+
+  const stmt = db.prepare(`
+    UPDATE products
+    SET ${setClauses.join(', ')}
+    WHERE id = ?
+  `);
+
+  const result = stmt.run(...params);
+  if (result.changes === 0) {
+    return null;
+  }
+
+  return getProductById(id);
+}
+
 /**
  * Update only stock_quantity for a product by ID. Returns updated product or null if not found.
  */
@@ -139,5 +183,6 @@ module.exports = {
   getProducts,
   getProductById,
   createProduct,
+  updateProduct,
   updateProductStock,
 };
