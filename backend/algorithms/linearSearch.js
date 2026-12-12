@@ -11,17 +11,33 @@
  */
 
 /**
- * Searches an array of product objects for names matching a prefix (case-insensitive).
+ * Checks whether a product ID is valid (supports numbers including 0, and non-empty strings).
+ * @param {unknown} id
+ * @returns {boolean}
+ */
+function isValidId(id) {
+  if (typeof id === "number") {
+    return !Number.isNaN(id);
+  }
+  if (typeof id === "string") {
+    return id.trim().length > 0;
+  }
+  return false;
+}
+
+/**
+ * Searches an array of product objects for names or brands matching a prefix (case-insensitive).
+ * Deduplicates results by product ID while preserving original array order.
  *
  * Time Complexity:
  *   Worst Case: O(N * (L + P)), where N is the number of products, L is the
- *   average product name length (for trim/lowercase normalization), and P is the
- *   prefix length (for startsWith comparison). Stops early once `limit` matches
- *   are found.
+ *   average product name/brand length (for trim/lowercase normalization), and P is
+ *   the prefix length (for startsWith comparison). Stops early once `limit`
+ *   unique matches are found.
  *
  * Space Complexity:
- *   O(K) for the returned array of K matched product references (where K <= limit),
- *   plus O(L + P) temporary space for normalized strings during comparison.
+ *   O(K) for the returned array and seen-ID set of K matched product references
+ *   (where K <= limit), plus O(L + P) temporary space for normalized strings.
  *
  * @param {Array<Object>} products - Array of product objects matching the schema.
  * @param {string} prefix - Search prefix string.
@@ -52,6 +68,7 @@ function linearSearch(products, prefix, limit) {
   // Trim only leading spaces so trailing spaces in queries like "apple " stay exact.
   const normalizedPrefix = prefix.trimStart().toLowerCase();
   const results = [];
+  const seenIds = new Set();
 
   for (let i = 0; i < products.length; i++) {
     const product = products[i];
@@ -62,13 +79,27 @@ function linearSearch(products, prefix, limit) {
       typeof product !== "object" ||
       Array.isArray(product) ||
       typeof product.name !== "string" ||
-      product.name.trim().length === 0
+      product.name.trim().length === 0 ||
+      !isValidId(product.id)
     ) {
       continue;
     }
 
-    const normalizedName = product.name.trim().toLowerCase();
-    if (normalizedName.startsWith(normalizedPrefix)) {
+    if (seenIds.has(product.id)) {
+      continue;
+    }
+
+    const matchesName = product.name
+      .trim()
+      .toLowerCase()
+      .startsWith(normalizedPrefix);
+    const matchesBrand =
+      typeof product.brand === "string" &&
+      product.brand.trim().length > 0 &&
+      product.brand.trim().toLowerCase().startsWith(normalizedPrefix);
+
+    if (matchesName || matchesBrand) {
+      seenIds.add(product.id);
       // Push the complete original product object without modifying or ranking it.
       results.push(product);
 

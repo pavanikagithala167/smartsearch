@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T17:47:18.354Z",
+  "generatedAt": "2026-12-12T09:09:44.676Z",
   "environment": {
     "nodeVersion": "v24.12.0",
     "platform": "win32",
@@ -43,27 +43,27 @@
     {
       "datasetSize": 100,
       "indexedCount": 100,
-      "trieBuildTimeMs": 2.2231
+      "trieBuildTimeMs": 1.7899
     },
     {
       "datasetSize": 500,
       "indexedCount": 500,
-      "trieBuildTimeMs": 9.0421
+      "trieBuildTimeMs": 8.5
     },
     {
       "datasetSize": 1000,
       "indexedCount": 1000,
-      "trieBuildTimeMs": 15.0725
+      "trieBuildTimeMs": 5.0159
     },
     {
       "datasetSize": 5000,
       "indexedCount": 5000,
-      "trieBuildTimeMs": 72.9711
+      "trieBuildTimeMs": 23.5179
     },
     {
       "datasetSize": 10000,
       "indexedCount": 10000,
-      "trieBuildTimeMs": 146.2555
+      "trieBuildTimeMs": 46.0782
     }
   ],
   "results": [
@@ -74,10 +74,10 @@
       "prefix": "m",
       "matchCount": 16,
       "idsMatched": true,
-      "trieAvgMs": 0.043494,
-      "linearAvgMs": 0.014877,
-      "speedupRatio": 0.34,
-      "trieBuildTimeMs": 2.2231
+      "trieAvgMs": 0.032262,
+      "linearAvgMs": 0.01326,
+      "speedupRatio": 0.41,
+      "trieBuildTimeMs": 1.7899
     },
     {
       "datasetSize": 100,
@@ -86,10 +86,10 @@
       "prefix": "iph",
       "matchCount": 8,
       "idsMatched": true,
-      "trieAvgMs": 0.011068,
-      "linearAvgMs": 0.006681,
-      "speedupRatio": 0.6,
-      "trieBuildTimeMs": 2.2231
+      "trieAvgMs": 0.019332,
+      "linearAvgMs": 0.022039,
+      "speedupRatio": 1.14,
+      "trieBuildTimeMs": 1.7899
     },
     {
       "datasetSize": 100,
@@ -98,10 +98,10 @@
       "prefix": "iphone",
       "matchCount": 8,
       "idsMatched": true,
-      "trieAvgMs": 0.012884,
-      "linearAvgMs": 0.007116,
-      "speedupRatio": 0.55,
-      "trieBuildTimeMs": 2.2231
+      "trieAvgMs": 0.008959,
+      "linearAvgMs": 0.005727,
+      "speedupRatio": 0.64,
+      "trieBuildTimeMs": 1.7899
     },
     {
       "datasetSize": 100,
@@ -110,10 +110,10 @@
       "prefix": "zzz",
       "matchCount": 0,
       "idsMatched": true,
-      "trieAvgMs": 0.000491,
-      "linearAvgMs": 0.00582,
-      "speedupRatio": 11.86,
-      "trieBuildTimeMs": 2.2231
+      "trieAvgMs": 0.000082,
+      "linearAvgMs": 0.004792,
+      "speedupRatio": 58.29,
+      "trieBuildTimeMs": 1.7899
     },
     {
       "datasetSize": 500,
@@ -122,10 +122,10 @@
       "prefix": "m",
       "matchCount": 53,
       "idsMatched": true,
-      "trieAvgMs": 0.147284,
-      "linearAvgMs": 0.036686,
-      "speedupRatio": 0.25,
-      "trieBuildTimeMs": 9.0421
+      "trieAvgMs": 0.042008,
+      "linearAvgMs": 0.026357,
+      "speedupRatio": 0.63,
+      "trieBuildTimeMs": 8.5
     },
     {
       "datasetSize": 500,
@@ -134,10 +134,10 @@
       "prefix": "iph",
       "matchCount": 29,
       "idsMatched": true,
-      "trieAvgMs": 0.040487,
-      "linearAvgMs": 0.033972,
-      "speedupRatio": 0.84,
-      "trieBuildTimeMs": 9.0421
+      "trieAvgMs": 0.017794,
+      "linearAvgMs": 0.025384,
+      "speedupRatio": 1.43,
+      "trieBuildTimeMs": 8.5
     },
     {
       "datasetSize": 500,
@@ -146,10 +146,10 @@
       "prefix": "iphone",
       "matchCount": 29,
       "idsMatched": true,
-      "trieAvgMs": 0.051161,
-      "linearAvgMs": 0.036392,
-      "speedupRatio": 0.71,
-      "trieBuildTimeMs": 9.0421
+      "trieAvgMs": 0.018021,
+      "linearAvgMs": 0.027118,
+      "speedupRatio": 1.5,
+      "trieBuildTimeMs": 8.5
     },
     {
       "datasetSize": 500,
@@ -158,10 +158,10 @@
       "prefix": "zzz",
       "matchCount": 0,
       "idsMatched": true,
-      "trieAvgMs": 0.000097,
-      "linearAvgMs": 0.035461,
-      "speedupRatio": 365.57,
-      "trieBuildTimeMs": 9.0421
+      "trieAvgMs": 0.000087,
+      "linearAvgMs": 0.026289,
+      "speedupRatio": 302.86,
+      "trieBuildTimeMs": 8.5
     },
     {
       "datasetSize": 1000,
@@ -170,10 +170,10 @@
       "prefix": "m",
       "matchCount": 91,
       "idsMatched": true,
-      "trieAvgMs": 0.217333,
-      "linearAvgMs": 0.089602,
-      "speedupRatio": 0.41,
-      "trieBuildTimeMs": 15.0725
+      "trieAvgMs": 0.091717,
+      "linearAvgMs": 0.067113,
+      "speedupRatio": 0.73,
+      "trieBuildTimeMs": 5.0159
     },
     {
       "datasetSize": 1000,
@@ -182,10 +182,10 @@
       "prefix": "iph",
       "matchCount": 50,
       "idsMatched": true,
-      "trieAvgMs": 0.062965,
-      "linearAvgMs": 0.089673,
-      "speedupRatio": 1.42,
-      "trieBuildTimeMs": 15.0725
+      "trieAvgMs": 0.034984,
+      "linearAvgMs": 0.068824,
+      "speedupRatio": 1.97,
+      "trieBuildTimeMs": 5.0159
     },
     {
       "datasetSize": 1000,
@@ -194,10 +194,10 @@
       "prefix": "iphone",
       "matchCount": 50,
       "idsMatched": true,
-      "trieAvgMs": 0.070623,
-      "linearAvgMs": 0.099845,
-      "speedupRatio": 1.41,
-      "trieBuildTimeMs": 15.0725
+      "trieAvgMs": 0.034303,
+      "linearAvgMs": 0.065334,
+      "speedupRatio": 1.9,
+      "trieBuildTimeMs": 5.0159
     },
     {
       "datasetSize": 1000,
@@ -206,10 +206,10 @@
       "prefix": "zzz",
       "matchCount": 0,
       "idsMatched": true,
-      "trieAvgMs": 0.000134,
-      "linearAvgMs": 0.091919,
-      "speedupRatio": 685.96,
-      "trieBuildTimeMs": 15.0725
+      "trieAvgMs": 0.000097,
+      "linearAvgMs": 0.056187,
+      "speedupRatio": 580.44,
+      "trieBuildTimeMs": 5.0159
     },
     {
       "datasetSize": 5000,
@@ -218,10 +218,10 @@
       "prefix": "m",
       "matchCount": 447,
       "idsMatched": true,
-      "trieAvgMs": 1.823419,
-      "linearAvgMs": 0.574074,
-      "speedupRatio": 0.31,
-      "trieBuildTimeMs": 72.9711
+      "trieAvgMs": 0.413867,
+      "linearAvgMs": 0.402694,
+      "speedupRatio": 0.97,
+      "trieBuildTimeMs": 23.5179
     },
     {
       "datasetSize": 5000,
@@ -230,10 +230,10 @@
       "prefix": "iph",
       "matchCount": 237,
       "idsMatched": true,
-      "trieAvgMs": 0.476004,
-      "linearAvgMs": 0.532227,
-      "speedupRatio": 1.12,
-      "trieBuildTimeMs": 72.9711
+      "trieAvgMs": 0.13903,
+      "linearAvgMs": 0.401243,
+      "speedupRatio": 2.89,
+      "trieBuildTimeMs": 23.5179
     },
     {
       "datasetSize": 5000,
@@ -242,10 +242,10 @@
       "prefix": "iphone",
       "matchCount": 237,
       "idsMatched": true,
-      "trieAvgMs": 0.568695,
-      "linearAvgMs": 0.569809,
-      "speedupRatio": 1,
-      "trieBuildTimeMs": 72.9711
+      "trieAvgMs": 0.136709,
+      "linearAvgMs": 0.374796,
+      "speedupRatio": 2.74,
+      "trieBuildTimeMs": 23.5179
     },
     {
       "datasetSize": 5000,
@@ -254,10 +254,10 @@
       "prefix": "zzz",
       "matchCount": 0,
       "idsMatched": true,
-      "trieAvgMs": 0.000131,
-      "linearAvgMs": 0.532761,
-      "speedupRatio": 4073.1,
-      "trieBuildTimeMs": 72.9711
+      "trieAvgMs": 0.000115,
+      "linearAvgMs": 0.307306,
+      "speedupRatio": 2672.22,
+      "trieBuildTimeMs": 23.5179
     },
     {
       "datasetSize": 10000,
@@ -266,10 +266,10 @@
       "prefix": "m",
       "matchCount": 880,
       "idsMatched": true,
-      "trieAvgMs": 3.007963,
-      "linearAvgMs": 1.369268,
-      "speedupRatio": 0.46,
-      "trieBuildTimeMs": 146.2555
+      "trieAvgMs": 0.578908,
+      "linearAvgMs": 0.791717,
+      "speedupRatio": 1.37,
+      "trieBuildTimeMs": 46.0782
     },
     {
       "datasetSize": 10000,
@@ -278,10 +278,10 @@
       "prefix": "iph",
       "matchCount": 471,
       "idsMatched": true,
-      "trieAvgMs": 0.706677,
-      "linearAvgMs": 1.066962,
-      "speedupRatio": 1.51,
-      "trieBuildTimeMs": 146.2555
+      "trieAvgMs": 0.313742,
+      "linearAvgMs": 0.931391,
+      "speedupRatio": 2.97,
+      "trieBuildTimeMs": 46.0782
     },
     {
       "datasetSize": 10000,
@@ -290,10 +290,10 @@
       "prefix": "iphone",
       "matchCount": 471,
       "idsMatched": true,
-      "trieAvgMs": 0.606828,
-      "linearAvgMs": 1.146496,
-      "speedupRatio": 1.89,
-      "trieBuildTimeMs": 146.2555
+      "trieAvgMs": 0.340264,
+      "linearAvgMs": 1.21158,
+      "speedupRatio": 3.56,
+      "trieBuildTimeMs": 46.0782
     },
     {
       "datasetSize": 10000,
@@ -302,19 +302,19 @@
       "prefix": "zzz",
       "matchCount": 0,
       "idsMatched": true,
-      "trieAvgMs": 0.000155,
-      "linearAvgMs": 1.07186,
-      "speedupRatio": 6924.16,
-      "trieBuildTimeMs": 146.2555
+      "trieAvgMs": 0.000159,
+      "linearAvgMs": 1.097665,
+      "speedupRatio": 6912.25,
+      "trieBuildTimeMs": 46.0782
     }
   ],
   "summary": {
     "totalCases": 20,
-    "trieFasterCases": 11,
-    "linearFasterCases": 9,
+    "trieFasterCases": 15,
+    "linearFasterCases": 5,
     "equalLatencyCases": 0,
     "allIdsVerified": true,
-    "minSpeedupRatio": 0.25,
-    "maxSpeedupRatio": 6924.16
+    "minSpeedupRatio": 0.41,
+    "maxSpeedupRatio": 6912.25
   }
 }

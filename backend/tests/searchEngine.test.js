@@ -258,4 +258,123 @@ describe("Combined Search Engine Tests", () => {
     assert.deepStrictEqual(searchTrieRanked("Nothing"), [validOnly]);
     assert.deepStrictEqual(searchLinearRanked("Nothing"), [validOnly]);
   });
+
+  it("matches both product names and brands, deduplicates, preserves ranking, and aligns Trie and Linear IDs", () => {
+    const mixedDataset = [
+      // Matches by brand only ("Apple"), out of stock, high popularity
+      createProduct({
+        id: 1,
+        name: "iPhone 16 Pro",
+        brand: "Apple",
+        stockQuantity: 0,
+        popularityScore: 100,
+        searchFrequency: 500,
+      }),
+      // Matches by BOTH name and brand ("Apple"), in stock, high popularity & frequency
+      createProduct({
+        id: 2,
+        name: "Apple MacBook Air",
+        brand: "Apple",
+        stockQuantity: 10,
+        popularityScore: 95,
+        searchFrequency: 300,
+      }),
+      // Matches by brand only ("Apple"), in stock, same popularity (95), lower frequency
+      createProduct({
+        id: 3,
+        name: "iPad Pro",
+        brand: "Apple",
+        stockQuantity: 5,
+        popularityScore: 95,
+        searchFrequency: 120,
+      }),
+      // Duplicate product name with different ID matching by name ("Apple") and brand ("Apple")
+      createProduct({
+        id: 4,
+        name: "Apple Watch",
+        brand: "Apple",
+        stockQuantity: 8,
+        popularityScore: 80,
+        searchFrequency: 90,
+      }),
+      createProduct({
+        id: 5,
+        name: "Apple Watch",
+        brand: "Apple",
+        stockQuantity: 8,
+        popularityScore: 80,
+        searchFrequency: 90,
+      }),
+      // Matches by name only ("App..."), different brand
+      createProduct({
+        id: 6,
+        name: "Apparel Bag",
+        brand: "Nike",
+        stockQuantity: 4,
+        popularityScore: 70,
+        searchFrequency: 50,
+      }),
+      // Unrelated product
+      createProduct({
+        id: 7,
+        name: "Galaxy S24",
+        brand: "Samsung",
+        stockQuantity: 12,
+        popularityScore: 99,
+        searchFrequency: 400,
+      }),
+    ];
+
+    assert.strictEqual(initializeSearchEngine(mixedDataset), 7);
+
+    // Case-insensitive search matching name-only, brand-only, and both name+brand
+    const trieRaw = searchTrieRaw("aPp");
+    const linearRaw = searchLinearRaw("ApP");
+
+    const sortIds = (items) => items.map((p) => p.id).sort((a, b) => a - b);
+    assert.deepStrictEqual(sortIds(trieRaw), [1, 2, 3, 4, 5, 6]);
+    assert.deepStrictEqual(sortIds(linearRaw), [1, 2, 3, 4, 5, 6]);
+    assert.strictEqual(new Set(trieRaw.map((p) => p.id)).size, 6);
+    assert.strictEqual(new Set(linearRaw.map((p) => p.id)).size, 6);
+
+    // Brand-only prefix ("Sam") and name-only prefix ("iPh") match consistently
+    assert.deepStrictEqual(
+      searchTrieRaw("sam").map((p) => p.id),
+      [7]
+    );
+    assert.deepStrictEqual(
+      searchLinearRaw("sam").map((p) => p.id),
+      [7]
+    );
+    assert.deepStrictEqual(
+      searchTrieRaw("iph").map((p) => p.id),
+      [1]
+    );
+    assert.deepStrictEqual(
+      searchLinearRaw("iph").map((p) => p.id),
+      [1]
+    );
+
+    // Ranked results preserve: in-stock first -> popularityScore desc -> searchFrequency desc -> id asc
+    // Expected order for "app": [2, 3, 4, 5, 6, 1]
+    const trieRanked = searchTrieRanked("app");
+    const linearRanked = searchLinearRanked("app");
+    assert.deepStrictEqual(
+      trieRanked.map((p) => p.id),
+      [2, 3, 4, 5, 6, 1]
+    );
+    assert.deepStrictEqual(linearRanked, trieRanked);
+
+    // Limit behaviour after ranking and in raw mode
+    assert.deepStrictEqual(
+      searchTrieRanked("app", 3).map((p) => p.id),
+      [2, 3, 4]
+    );
+    assert.deepStrictEqual(
+      searchLinearRanked("app", 3).map((p) => p.id),
+      [2, 3, 4]
+    );
+    assert.strictEqual(searchTrieRaw("app", 3).length, 3);
+    assert.strictEqual(searchLinearRaw("app", 3).length, 3);
+  });
 });
