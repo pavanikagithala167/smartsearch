@@ -481,3 +481,53 @@ Measured on `2026-12-11T17:47:18.354Z` (Node `v24.12.0`, `win32 x64`). All `20 /
    Always pass `--test-concurrency=1` (`npm.cmd test -- --test-concurrency=1`) so integration test files execute sequentially against SQLite.
 5. **`ExperimentalWarning: SQLite is an experimental feature` in console output:**
    Expected informational warning from Node.js `node:sqlite`; ensure you are using a Node.js version that includes `node:sqlite` (tested on `v24.12.0`).
+
+---
+
+## 9. Team Member 3 – Frontend Developer
+
+**Name:** MD Gaffar  
+**Role:** Member 3 – Frontend Developer  
+**College:** Sreenidhi Institute of Science and Technology (SNIST)  
+**Department:** Artificial Intelligence and Machine Learning (AIML)  
+**GitHub:** https://github.com/mdgaffar7869
+
+### Frontend Contributions & Implemented Features
+
+1. **Product Search Dashboard** (`frontend/src/components/SearchDashboard.jsx`, `SearchBar.jsx`, `ProductCard.jsx`, `ProductGrid.jsx`)
+   - Developed the interactive product search interface using React.js.
+   - Implemented 250ms debounced live autocomplete suggestions with prefix highlighting and keyboard navigation.
+   - Added **Ranked Search** (`GET /api/search`), **Trie Search** (`GET /api/search/trie`), and **Linear Search** (`GET /api/search/linear`) modes with configurable result limits.
+   - Displayed product cards with product name, brand, category, price, stock quantity, popularity/search metrics, and clear in-stock, low-stock, and out-of-stock highlighting.
+
+2. **Inventory Management** (`frontend/src/components/InventoryDashboard.jsx`, `ProductFormModal.jsx`, `StockUpdateModal.jsx`)
+   - Developed the inventory management dashboard connected to `GET /api/products`.
+   - Implemented product listing in a responsive table, quick catalog search, category and brand filters, and client-side pagination across the 10,000-product dataset.
+   - Added validated forms to create new products (`POST /api/products`), edit product details (`PATCH /api/products/:id`), and update stock quantities separately (`PATCH /api/products/:id/stock`) with automatic catalog refresh and feedback alerts.
+
+3. **Analytics Dashboard** (`frontend/src/components/AnalyticsDashboard.jsx`)
+   - Built real-time inventory analytics visualizations using **Recharts** powered by `GET /api/analytics`.
+   - Displayed summary KPI cards for total products, in-stock products, out-of-stock products, and category/brand diversity.
+   - Added a stock availability donut/pie chart, a category-wise product bar chart, a brand distribution chart with Top 10 / Top 20 / All filtering, and exact breakdown tables.
+
+4. **Benchmark Dashboard** (`frontend/src/components/BenchmarkDashboard.jsx`)
+   - Built a performance comparison dashboard using **Recharts** powered by `GET /api/benchmark`.
+   - Visualized Trie Search vs. Linear Search average execution times, scaling latency from 100 to 10,000 products, speedup ratios, result ID parity, and Trie build times.
+   - Added interactive dataset-size and prefix filters alongside a detailed comparison table.
+
+5. **Frontend Integration & Architecture** (`frontend/src/services/api.js`, `Header.jsx`, `App.jsx`, `vite.config.js`)
+   - Connected the React frontend with the existing Node.js and Express.js REST APIs through a centralized `fetch` service with error handling and `AbortController` request cancellation.
+   - Configured **Vite** (`localhost:5173`) with a `/api` development proxy to `http://localhost:5000` to integrate cleanly with the existing SQLite-backed backend without modifying backend files.
+   - Built a responsive multi-tab UI and header with live backend health status (`GET /api/health`).
+
+### Technologies & How They Were Used
+
+- **React.js** – Building modular frontend components, state management, and the four interactive dashboards.
+- **JavaScript** – Implementing debounced autocomplete, API integration, form validation, pagination, filtering, and UI interactions.
+- **Vite** – Running the local development server (`port 5173`), proxying `/api` requests, and building production bundles.
+- **Recharts** – Creating responsive bar, line, and pie charts with tooltips for the Analytics and Benchmark dashboards.
+- **Node.js and Express.js** – Consuming and integrating with the existing backend REST APIs (`GET /api/health`, `/api/search*`, `/api/products*`, `/api/analytics`, `/api/benchmark`).
+- **SQLite** – Working with the existing project database through the backend APIs for live inventory updates and analytics.
+- **Git and GitHub** – Version control, branch workflow (`member3-frontend`), and team collaboration.
+
+
