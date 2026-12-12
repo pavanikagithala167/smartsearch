@@ -1,0 +1,24 @@
+{
+  "name": "searchsmart-x-backend",
+  "version": "1.0.0",
+  "description": "Backend API and SQLite inventory management for SearchSmart X",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "seed": "node db/seed.js",
+    "test": "node --test"
+  },
+  "keywords": [
+    "searchsmart",
+    "express",
+    "sqlite",
+    "ecommerce"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0"
+  }
+}
