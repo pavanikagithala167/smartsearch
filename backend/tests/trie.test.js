@@ -277,4 +277,134 @@ describe("Trie (Prefix Tree) Algorithm Tests", () => {
     assert.strictEqual(removeProduct("Zero ID Phone", 0), true);
     assert.deepStrictEqual(searchPrefix("Zero"), []);
   });
+
+  it("16. Matches products by brand prefix (case-insensitive) and returns original objects", () => {
+    const iphone = createProduct({
+      id: 201,
+      name: "iPhone 16 Pro",
+      brand: "Apple",
+    });
+    const macbook = createProduct({
+      id: 202,
+      name: "MacBook Air M3",
+      brand: "Apple",
+      category: "Laptops",
+    });
+    const galaxy = createProduct({
+      id: 203,
+      name: "Galaxy S24",
+      brand: "Samsung",
+    });
+
+    insertProduct(iphone);
+    insertProduct(macbook);
+    insertProduct(galaxy);
+
+    const lowerBrand = searchPrefix("app");
+    const upperBrand = searchPrefix("APPLE");
+    const mixedBrand = searchPrefix("SaMs");
+
+    assert.deepStrictEqual(
+      lowerBrand.map((p) => p.id).sort((a, b) => a - b),
+      [201, 202]
+    );
+    assert.deepStrictEqual(
+      upperBrand.map((p) => p.id).sort((a, b) => a - b),
+      [201, 202]
+    );
+    assert.strictEqual(lowerBrand[0] === iphone || lowerBrand[0] === macbook, true);
+    assert.strictEqual(mixedBrand.length, 1);
+    assert.strictEqual(mixedBrand[0], galaxy);
+  });
+
+  it("17. Deduplicates products matching both name and brand and preserves limit slots", () => {
+    const bothMatchA = createProduct({
+      id: 301,
+      name: "Apple iPhone 16",
+      brand: "Apple",
+    });
+    const bothMatchB = createProduct({
+      id: 302,
+      name: "Apple MacBook Pro",
+      brand: "Apple",
+      category: "Laptops",
+    });
+    const brandOnly = createProduct({
+      id: 303,
+      name: "iPad Pro",
+      brand: "Apple",
+      category: "Tablets",
+    });
+
+    insertProduct(bothMatchA);
+    insertProduct(bothMatchB);
+    insertProduct(brandOnly);
+
+    const allApple = searchPrefix("apple");
+    assert.strictEqual(allApple.length, 3);
+    assert.deepStrictEqual(
+      allApple.map((p) => p.id).sort((a, b) => a - b),
+      [301, 302, 303]
+    );
+
+    // Limit should count unique products, not duplicate name+brand hits.
+    const limitedTwo = searchPrefix("apple", 2);
+    assert.strictEqual(limitedTwo.length, 2);
+    assert.strictEqual(new Set(limitedTwo.map((p) => p.id)).size, 2);
+  });
+
+  it("18. Keeps brand index synchronized on remove, replace, and update operations", () => {
+    const p1 = createProduct({ id: 401, name: "iPhone 15", brand: "Apple" });
+    const p2 = createProduct({ id: 402, name: "iPad Air", brand: "Apple" });
+    const p3 = createProduct({ id: 403, name: "Apple", brand: "FruitCorp" });
+
+    insertProduct(p1);
+    insertProduct(p2);
+    insertProduct(p3);
+
+    // Removing by exact name without ID removes only p3 (whose name is "Apple"),
+    // not p1 or p2 (whose brand is "Apple").
+    assert.strictEqual(removeProduct("Apple"), true);
+    assert.deepStrictEqual(searchPrefix("Fruit"), []);
+    assert.deepStrictEqual(
+      searchPrefix("Apple").map((p) => p.id).sort((a, b) => a - b),
+      [401, 402]
+    );
+
+    // Removing one product by ID removes its brand entry while keeping sibling brand entries.
+    assert.strictEqual(removeProduct("iPhone 15", 401), true);
+    assert.deepStrictEqual(searchPrefix("iPhone"), []);
+    assert.deepStrictEqual(searchPrefix("Apple"), [p2]);
+
+    // Updating a product's name and brand cleans up the old brand and indexes the new brand.
+    const updatedP2 = createProduct({
+      id: 402,
+      name: "OnePlus Pad",
+      brand: "OnePlus",
+    });
+    assert.strictEqual(updateProduct("iPad Air", updatedP2), true);
+    assert.deepStrictEqual(searchPrefix("Apple"), []);
+    assert.deepStrictEqual(searchPrefix("OnePlus"), [updatedP2]);
+
+    // Re-inserting same name and ID with a new brand removes the stale brand entry.
+    const rebranded = createProduct({
+      id: 402,
+      name: "OnePlus Pad",
+      brand: "Oppo",
+    });
+    assert.strictEqual(insertProduct(rebranded), true);
+    assert.deepStrictEqual(searchPrefix("One"), [rebranded]);
+    assert.deepStrictEqual(searchPrefix("Opp"), [rebranded]);
+    assert.deepStrictEqual(
+      searchPrefix("OnePlus"),
+      [rebranded]
+    );
+
+    // Products without a brand still insert, search by name, and remove safely.
+    const noBrand = createProduct({ id: 404, name: "Generic Cable", brand: "" });
+    assert.strictEqual(insertProduct(noBrand), true);
+    assert.deepStrictEqual(searchPrefix("Generic"), [noBrand]);
+    assert.strictEqual(removeProduct("Generic Cable", 404), true);
+    assert.deepStrictEqual(searchPrefix("Generic"), []);
+  });
 });

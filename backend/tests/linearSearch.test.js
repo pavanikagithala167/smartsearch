@@ -149,5 +149,52 @@ describe("Linear Search Algorithm Tests", () => {
     assert.deepStrictEqual(linearSearch(sampleProducts, "Apple", -5), []);
     assert.deepStrictEqual(linearSearch(sampleProducts, "Apple", Number.NaN), []);
     assert.deepStrictEqual(linearSearch(sampleProducts, "Apple", "2"), []);
+
+    // Missing/invalid product IDs are skipped safely, while id 0 is accepted
+    const zeroId = createProduct({ id: 0, name: "Zero Phone", brand: "Zed" });
+    assert.deepStrictEqual(
+      linearSearch([{ name: "Missing ID", brand: "Apple" }, { id: null, name: "Null ID" }, zeroId], "Z"),
+      [zeroId]
+    );
+  });
+
+  it("matches product brand prefixes case-insensitively and preserves raw order", () => {
+    const products = [
+      createProduct({ id: 10, name: "iPhone 16", brand: "Apple" }),
+      createProduct({ id: 11, name: "Galaxy S24", brand: "Samsung" }),
+      createProduct({ id: 12, name: "MacBook Pro", brand: "Apple" }),
+    ];
+
+    assert.deepStrictEqual(linearSearch(products, "app"), [products[0], products[2]]);
+    assert.deepStrictEqual(linearSearch(products, "SAM"), [products[1]]);
+    assert.deepStrictEqual(linearSearch(products, "App", 1), [products[0]]);
+  });
+
+  it("deduplicates products matching both name and brand or repeated IDs", () => {
+    const bothMatch = createProduct({
+      id: 20,
+      name: "Apple Watch Ultra",
+      brand: "Apple",
+    });
+    const duplicateSameId = createProduct({
+      id: 20,
+      name: "Apple Watch Ultra Copy",
+      brand: "Apple",
+    });
+    const brandOnly = createProduct({
+      id: 21,
+      name: "iPad Mini",
+      brand: "Apple",
+    });
+
+    const results = linearSearch([bothMatch, duplicateSameId, brandOnly], "apple");
+    assert.strictEqual(results.length, 2);
+    assert.deepStrictEqual(results, [bothMatch, brandOnly]);
+
+    // Limit counts deduplicated unique products.
+    assert.deepStrictEqual(
+      linearSearch([bothMatch, duplicateSameId, brandOnly], "apple", 2),
+      [bothMatch, brandOnly]
+    );
   });
 });
