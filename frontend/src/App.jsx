@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Header from './components/Header';
 import SearchDashboard from './components/SearchDashboard';
 import InventoryDashboard from './components/InventoryDashboard';
+import AnalyticsDashboard from './components/AnalyticsDashboard';
 import { checkHealth } from './services/api';
 
 export default function App() {
@@ -39,7 +40,9 @@ export default function App() {
         healthState={healthState}
         onRefreshHealth={verifyBackend}
       />
-      {activeTab === 'search' ? <SearchDashboard /> : <InventoryDashboard />}
+      {activeTab === 'search' && <SearchDashboard />}
+      {activeTab === 'inventory' && <InventoryDashboard />}
+      {activeTab === 'analytics' && <AnalyticsDashboard />}
     </div>
   );
 }

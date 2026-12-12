@@ -46,6 +46,13 @@ export default function Header({
           >
             Inventory Management
           </button>
+          <button
+            type="button"
+            className={`nav-tab ${activeTab === 'analytics' ? 'nav-tab-active' : ''}`}
+            onClick={() => onTabChange('analytics')}
+          >
+            Analytics
+          </button>
         </nav>
 
         <div className="header-actions">

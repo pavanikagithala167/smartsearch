@@ -112,8 +112,8 @@ export function updateProductStock(id, stockQuantity) {
  * Fetches real-time SQLite product, stock, category, and brand analytics.
  * GET /api/analytics
  */
-export function getAnalytics() {
-  return request('/analytics');
+export function getAnalytics(options = {}) {
+  return request('/analytics', options);
 }
 
 /**
