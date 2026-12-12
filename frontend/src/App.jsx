@@ -3,6 +3,7 @@ import Header from './components/Header';
 import SearchDashboard from './components/SearchDashboard';
 import InventoryDashboard from './components/InventoryDashboard';
 import AnalyticsDashboard from './components/AnalyticsDashboard';
+import BenchmarkDashboard from './components/BenchmarkDashboard';
 import { checkHealth } from './services/api';
 
 export default function App() {
@@ -43,6 +44,7 @@ export default function App() {
       {activeTab === 'search' && <SearchDashboard />}
       {activeTab === 'inventory' && <InventoryDashboard />}
       {activeTab === 'analytics' && <AnalyticsDashboard />}
+      {activeTab === 'benchmark' && <BenchmarkDashboard />}
     </div>
   );
 }

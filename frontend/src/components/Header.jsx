@@ -53,6 +53,13 @@ export default function Header({
           >
             Analytics
           </button>
+          <button
+            type="button"
+            className={`nav-tab ${activeTab === 'benchmark' ? 'nav-tab-active' : ''}`}
+            onClick={() => onTabChange('benchmark')}
+          >
+            Benchmark
+          </button>
         </nav>
 
         <div className="header-actions">

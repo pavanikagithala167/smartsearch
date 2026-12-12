@@ -120,6 +120,6 @@ export function getAnalytics(options = {}) {
  * Fetches saved Trie vs. Linear Search benchmark metrics.
  * GET /api/benchmark
  */
-export function getBenchmark() {
-  return request('/benchmark');
+export function getBenchmark(options = {}) {
+  return request('/benchmark', options);
 }
