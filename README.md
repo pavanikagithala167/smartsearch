@@ -1,39 +1,61 @@
-# smartsearch — SearchSmart X (Backend)
+# SearchSmart X (`smartsearch`) — Inventory-Aware Intelligent Product Search Engine
 
-SearchSmart X is an inventory-aware product search backend built with Node.js, Express, and SQLite. It provides product management APIs, prefix-based product search powered by both a Trie (prefix tree) and Linear Search, inventory-aware ranking, SQLite inventory analytics, and an automated Trie vs. Linear Search benchmarking suite over a 10,000-product catalogue.
+SearchSmart X is a full-stack, inventory-aware e-commerce product search and catalog management system. It combines custom in-memory **Trie (Prefix Tree)** and **Linear Search** algorithms with **inventory-aware product ranking**, a **Node.js + Express + SQLite** REST backend, an automated **Trie vs. Linear Search** benchmarking suite over a 10,000-product catalog, and a **React + Vite + Recharts** interactive dashboard.
 
 ---
 
-## 1. Backend Architecture
+## 1. Project Overview & Objectives
 
-The `backend/` directory separates HTTP handling, business logic, database access, search algorithms, and benchmarking into distinct layers:
+- **Fast Prefix Lookup:** Support case-insensitive prefix search across both **product names** and **product brands** using a dual-root Trie (`O(P + M)`), alongside a sequential Linear Search baseline (`O(N * (L + P))`).
+- **Inventory-Aware Ranking:** Keep raw retrieval separate from ranking and prioritize in-stock items ahead of out-of-stock items, followed by popularity score, search frequency, and product ID.
+- **Live Inventory Management:** Persist catalog items and stock changes in SQLite (`node:sqlite`) while synchronizing the in-memory search index on writes.
+- **Analytics & Benchmarking:** Provide real-time SQL-aggregated catalog analytics and reproducible Trie vs. Linear Search latency comparisons across dataset sizes from `100` to `10,000` products.
+
+---
+
+## 2. Project Architecture
 
 ```text
-backend/
-├── algorithms/          # Core data structures & ranking (Trie, Linear Search, Ranking, Search Engine)
-│   ├── trie.js
-│   ├── linearSearch.js
-│   ├── ranking.js
-│   └── searchEngine.js
-├── benchmarks/          # Standalone Trie vs. Linear Search benchmark script & saved output
-│   ├── benchmark.js
-│   └── results.json
-├── data/
-│   └── products.json    # 10,000-product seed dataset
-├── db/                  # SQLite connection, schema, seed script, and database file
-│   ├── database.js
-│   ├── schema.sql
-│   └── seed.js
-├── src/
-│   ├── app.js           # Express app setup, CORS, JSON parser, route mounting, error handlers
-│   ├── server.js        # Loads .env, initializes search index from SQLite, starts HTTP server
-│   ├── routes/          # Express route definitions (products, search, benchmark, analytics)
-│   ├── controllers/     # Request/response orchestration and error forwarding
-│   ├── services/        # Business logic and in-memory search index synchronization
-│   ├── repositories/    # Parameterized SQLite queries and SQL aggregations
-│   ├── middleware/      # Query/body validation and centralized error handling
-│   └── utils/           # Custom HttpError class
-└── tests/               # Sequential node:test unit & HTTP integration suites
+smartsearch/
+├── backend/
+│   ├── algorithms/          # Member 1: Core data structures, ranking & unified search engine
+│   │   ├── trie.js          # Dual-root Trie (name + brand) with insert, remove, update, search
+│   │   ├── linearSearch.js  # Sequential prefix search baseline over names and brands
+│   │   ├── ranking.js       # Inventory-aware product ranking (stock, popularity, frequency, ID)
+│   │   └── searchEngine.js  # Unified interface for raw and ranked Trie/Linear search
+│   ├── benchmarks/          # Member 2: Standalone benchmark script & measured output
+│   │   ├── benchmark.js
+│   │   └── results.json
+│   ├── data/
+│   │   └── products.json    # 10,000-product seed dataset
+│   ├── db/                  # SQLite connection, schema, seed script, and local DB file
+│   │   ├── database.js
+│   │   ├── schema.sql
+│   │   └── seed.js
+│   ├── src/                 # Member 2: Express HTTP API layered architecture
+│   │   ├── app.js           # Express app setup, CORS, JSON parser, route mounting, error handlers
+│   │   ├── server.js        # Loads .env, initializes search index from SQLite, starts server
+│   │   ├── routes/          # Express routes (products, search, benchmark, analytics)
+│   │   ├── controllers/     # Request/response orchestration and error forwarding
+│   │   ├── services/        # Business logic and in-memory search index synchronization
+│   │   ├── repositories/    # Parameterized SQLite queries and SQL aggregations
+│   │   ├── middleware/      # Query/body validation and centralized error handling
+│   │   └── utils/           # Custom HttpError class
+│   ├── tests/               # Unit tests (Member 1) & HTTP integration tests (Member 2)
+│   ├── .env.example
+│   └── package.json
+├── frontend/                # Member 3: React + Vite + Recharts SPA
+│   ├── src/
+│   │   ├── components/      # Search, Inventory, Analytics, and Benchmark dashboards & modals
+│   │   ├── services/api.js  # Centralized fetch API client (VITE_API_BASE_URL)
+│   │   ├── App.jsx
+│   │   ├── main.jsx
+│   │   └── index.css
+│   ├── index.html
+│   ├── vite.config.js       # Dev server (port 5173) and /api proxy to http://localhost:5000
+│   ├── .env.example
+│   └── package.json
+└── README.md
 ```
 
 ### Request Flow & Search Index Lifecycle
@@ -45,17 +67,153 @@ backend/
 
 ---
 
-## 2. Technology Stack
+## 3. Technology Stack
 
-- **Runtime:** Node.js (tested on `v24.12.0`, using built-in `node:sqlite`, `node:test`, `node:assert/strict`, and `perf_hooks`)
-- **Web Framework:** Express (`^5.3.0`)
-- **Database:** SQLite via Node.js `DatabaseSync` (`node:sqlite`)
-- **Middleware & Config:** `cors` (`^2.8.6`), `dotenv` (`^18.0.10`)
-- **Language:** JavaScript (CommonJS)
+- **Core Algorithms & Testing:** Zero-dependency JavaScript (CommonJS), Node.js built-in `node:test` and `node:assert/strict`
+- **Backend:** Node.js (tested on `v24.12.0` / `v26.15.0`, using built-in `node:sqlite` `DatabaseSync` and `perf_hooks`), Express (`^5.3.0`), `cors` (`^2.8.6`), `dotenv` (`^18.0.10`)
+- **Database:** SQLite (`backend/db/smartsearch.db`, schema in [backend/db/schema.sql](backend/db/schema.sql))
+- **Frontend:** React (`^18.3.1`), Vite (`^6.0.11`), Recharts (`^2.15.0`)
 
 ---
 
-## 3. Setup Instructions (Windows PowerShell)
+## 4. Team Contributions Overview
+
+| Member | Role | Primary Modules |
+| :--- | :--- | :--- |
+| **Member 1** | Core Algorithm Developer | `backend/algorithms/*`, algorithm unit/integration tests in `backend/tests/` |
+| **Member 2** | Backend Developer | `backend/src/*`, `backend/db/*`, `backend/data/products.json`, `backend/benchmarks/*`, API integration tests |
+| **Member 3** | Frontend Developer (MD Gaffar) | `frontend/*` (Search, Inventory, Analytics, and Benchmark dashboards, API client) |
+
+---
+
+## 5. Member 1 – Core Search Algorithms & Ranking
+
+### Responsibilities
+
+- Build and maintain a case-insensitive **Trie** supporting prefix search on both `product.name` and `product.brand`, duplicate product names with distinct IDs, safe removal/updates, and optional result limits.
+- Implement a **Linear Search** baseline with identical matching, ID validation, and ID-deduplication semantics for benchmarking and fallback use.
+- Keep **inventory-aware ranking** completely decoupled from raw retrieval algorithms.
+- Expose a unified CommonJS **Search Engine** API (`initializeSearchEngine`, `searchTrieRaw`, `searchLinearRaw`, `searchTrieRanked`, `searchLinearRanked`) for backend integration.
+- Verify correctness, parity, and edge-case safety using Node.js's built-in `node:test` runner.
+
+### 5.1 Trie Data Structure & Operations ([backend/algorithms/trie.js](backend/algorithms/trie.js))
+
+The Trie stores complete original product object references without mutating them and indexes both **product names** and **product brands**:
+
+- **`TrieNode`**:
+  - `children`: `Map<string, TrieNode>` (avoids prototype-key collisions such as `"constructor"` or `"toString"`).
+  - `products`: `Array<Object>` storing complete product objects whose normalized key ends at this node (supports duplicate names with different IDs).
+  - `isEndOfWord`: `boolean` marking terminal nodes.
+- **`Trie`**:
+  - `this.root`: `TrieNode` indexing normalized `product.name` keys.
+  - `this.brandRoot`: `TrieNode` indexing normalized `product.brand` keys (whenever `product.brand` is a non-empty string).
+  - Shared internal helpers (`_insertIntoRoot`, `_removeFromRoot`, `_collectPrefixMatches`) handle traversal, bottom-up node pruning, and deduplicated iterative DFS across both roots.
+
+| Export | Signature | Behavior |
+| :--- | :--- | :--- |
+| `insertProduct` | `insertProduct(product) -> boolean` | Validates `product` (`id` and non-empty `name`), inserts into `root`, cleans up any stale `brandRoot` entry if replacing an existing `(name, id)` whose brand changed, and indexes `product.brand` in `brandRoot` when present. |
+| `removeProduct` | `removeProduct(productName, productId?) -> boolean` | Removes the entry matching `productId` (or all products stored at `productName` when `productId` is omitted) from `root`, prunes unused nodes bottom-up, and removes each removed product's `id` from `brandRoot` without affecting other products sharing that brand. |
+| `updateProduct` | `updateProduct(oldName, updatedProduct) -> boolean` | Validates `oldName` and `updatedProduct`, removes `(oldName, updatedProduct.id)` from both `root` and `brandRoot` via `removeProduct`, and re-inserts `updatedProduct` via `insertProduct`. |
+| `searchPrefix` | `searchPrefix(prefix, limit?) -> Array<Object>` | Collects matching products from `root` and `brandRoot` via iterative DFS, deduplicates by `product.id` using a `Set`, preserves original object references, and stops early once `limit` unique results are collected. |
+| `clearTrie` | `clearTrie() -> void` | Resets both `root` and `brandRoot` on the shared default `Trie` instance. |
+| `Trie`, `TrieNode` | Class exports | Allows instantiating isolated Trie instances directly. |
+
+> **Note:** Name-only removal without `productId` (`removeProduct("Apple")`) only removes products whose `name` is `"Apple"` in `this.root`; it does not accidentally delete a different product whose `brand` happens to be `"Apple"`.
+
+### 5.2 Linear Search Baseline ([backend/algorithms/linearSearch.js](backend/algorithms/linearSearch.js))
+
+`linearSearch(products, prefix, limit?)` provides a sequential baseline over an array of product objects:
+
+- Scans `products` in array order and skips malformed entries (non-objects, arrays, missing/blank `name`, or invalid `id`).
+- Checks whether `product.name` or `product.brand` (when present as a non-empty string) starts with the normalized prefix.
+- Tracks matched IDs in a `Set` (`seenIds`) so a product matching both `name` and `brand` (or repeated with the same `id` in the input array) is returned only once.
+- Returns original product references in raw dataset order (unranked) and terminates early once `limit` unique matches are found.
+
+### 5.3 Case-Insensitive Matching & Duplicate Product-Name Handling
+
+Both `Trie` and `linearSearch` enforce identical normalization, validation, and duplicate-handling semantics:
+
+- **Key & Prefix Normalization:**
+  - Stored keys (`product.name`, `product.brand`) are normalized with `.trim().toLowerCase()`.
+  - Search `prefix` must be a string containing at least one non-whitespace character (`""`, `"   "`, `null`, `undefined`, and non-strings return `[]`). Leading whitespace is trimmed (`prefix.trimStart().toLowerCase()`) while trailing spaces (e.g., `"apple "`) stay exact.
+- **Optional `limit`:**
+  - When omitted or `null`, all unique matches are returned.
+  - Non-numbers, `NaN`, or values `<= 0` return `[]`; positive numbers are floored with `Math.floor(limit)`.
+  - Deduplication runs before counting toward `limit`, so a product matching both `name` and `brand` consumes only one slot.
+- **Duplicate Product Names with Unique IDs:**
+  - `isValidId` accepts any non-`NaN` number (including `0`) and any non-empty trimmed string.
+  - `TrieNode.products` holds an array of products so multiple listings with identical names and distinct IDs coexist and are returned separately.
+  - `removeProduct(name, id)` and `updateProduct(oldName, updatedProduct)` mutate only the matching `id` while preserving sibling duplicates.
+
+### 5.4 Inventory-Aware Ranking Rules ([backend/algorithms/ranking.js](backend/algorithms/ranking.js))
+
+`rankProducts(products)` returns a **new** sorted array without mutating the input array, filtering invalid entries and defaulting missing or non-finite numeric fields to `0` (`toSafeNumber`). Products are ordered strictly by:
+
+1. **In-stock products first:** Products with `stockQuantity > 0` always rank ahead of products with `stockQuantity <= 0`.
+2. **Popularity score descending:** Higher `popularityScore` ranks higher within the same stock tier.
+3. **Search frequency descending:** Higher `searchFrequency` breaks ties when stock status and `popularityScore` are equal.
+4. **Product ID ascending:** Deterministic tie-breaker (`compareIdsAscending` supports numeric and string IDs) when all preceding signals match.
+
+### 5.5 Search Engine Integration & Raw vs. Ranked Separation ([backend/algorithms/searchEngine.js](backend/algorithms/searchEngine.js))
+
+| Exported Function | Behavior |
+| :--- | :--- |
+| `initializeSearchEngine(products) -> number` | Clears the Trie (`clearTrie()`), validates and inserts each product via `insertProduct(product)`, and stores accepted objects in `indexedProducts` without mutating the caller's array. Returns the indexed count. |
+| `searchTrieRaw(prefix, limit?) -> Array<Object>` | Delegates to `searchPrefix(prefix, limit)` in raw Trie DFS order without ranking. |
+| `searchLinearRaw(prefix, limit?) -> Array<Object>` | Delegates to `linearSearch(indexedProducts, prefix, limit)` in dataset order without ranking. |
+| `searchTrieRanked(prefix, limit?) -> Array<Object>` | Validates `limit`, fetches **all** matching products via `searchPrefix(prefix)` (without pre-limiting), sorts with `rankProducts()`, and applies `limit` afterward via `rankAndSlice()`. |
+| `searchLinearRanked(prefix, limit?) -> Array<Object>` | Validates `limit`, fetches **all** matching products via `linearSearch(indexedProducts, prefix)`, sorts with `rankProducts()`, and applies `limit` afterward via `rankAndSlice()`. |
+
+> **Why `limit` is applied after ranking in ranked mode:** Pre-limiting during raw retrieval could drop high-scoring in-stock items located deeper in the Trie or later in the dataset array. Fetching all `R` matches before calling `rankProducts()` guarantees that `searchTrieRanked` and `searchLinearRanked` always return the exact same top-`limit` products.
+
+### 5.6 Algorithm Time & Space Complexity
+
+| Operation | Time Complexity | Space Complexity | Implementation Notes |
+| :--- | :--- | :--- | :--- |
+| `Trie.insertProduct` | `O(L_name + L_brand + D)` | `O(L_name + L_brand)` | Walks name and brand characters; `D` is entries at the terminal node scanned for matching `id`. Overall Trie storage is `O(T + N)` across `T` distinct prefix characters and `N` products. |
+| `Trie.removeProduct` | `O(L_name + D + R * (L_brand + D_b))` | `O(L_name + L_brand + R)` | `R` is removed items (`1` with `productId`, `D` without); includes bottom-up pruning of empty nodes in both roots. |
+| `Trie.updateProduct` | `O(L_old + L_new + D)` | `O(L_old + L_new)` | Combines `removeProduct` on old name/brand with `insertProduct` on new name/brand. |
+| `Trie.searchPrefix` / `searchTrieRaw` | `O(P + M)` | `O(H + K)` | `P` = prefix length; `M` = nodes/products visited in matching name/brand subtrees (stops early at `limit`). `H` = max subtree depth for the iterative DFS stack; `K` = unique matches in `results` and `seenIds` (`K <= limit`). |
+| `linearSearch` / `searchLinearRaw` | `O(N * (L + P))` | `O(K + L + P)` | `N` = input array length; `L` = average name/brand length normalized; `P` = prefix length (stops early at `limit`). `K` = unique matches in `results` and `seenIds`. |
+| `rankProducts` | `O(R log R)` | `O(R)` | Filters/copies `R` candidate products (`O(R)`) and sorts via `Array.prototype.sort` (`O(R log R)`). |
+| `searchTrieRanked` | `O(P + M + R log R)` | `O(H + R)` | Collects all `R` matches via Trie before sorting and slicing. |
+| `searchLinearRanked` | `O(N * (L + P) + R log R)` | `O(R + L + P)` | Collects all `R` matches via Linear Search before sorting and slicing. |
+
+### 5.7 Algorithm Testing Methodology & Verified Results
+
+- Tests use Node.js's built-in `node:test` (`describe`, `it`, `beforeEach`) and `node:assert/strict` with zero external dependencies.
+- Coverage includes name and brand prefix matching (lower/upper/mixed case), name+brand deduplication with `limit` slot preservation, duplicate product names with distinct IDs across insert/remove/update/search, brand-index synchronization, invalid/edge-case inputs (`null`, `undefined`, non-strings, invalid limits, numeric ID `0`), ranking strictness & non-mutation, and Trie vs. Linear parity.
+
+Run Member 1's algorithm tests from the repository root:
+
+```powershell
+node --test backend/tests/trie.test.js backend/tests/linearSearch.test.js backend/tests/ranking.test.js backend/tests/searchEngine.test.js
+```
+
+| Test Suite | File | Passed | Failed |
+| :--- | :--- | :---: | :---: |
+| Linear Search Algorithm Tests | [backend/tests/linearSearch.test.js](backend/tests/linearSearch.test.js) | 10 | 0 |
+| Product Ranking Algorithm Tests | [backend/tests/ranking.test.js](backend/tests/ranking.test.js) | 7 | 0 |
+| Combined Search Engine Tests | [backend/tests/searchEngine.test.js](backend/tests/searchEngine.test.js) | 10 | 0 |
+| Trie (Prefix Tree) Algorithm Tests | [backend/tests/trie.test.js](backend/tests/trie.test.js) | 16 | 0 |
+| **Total (Verified on Node.js `v26.15.0`)** | **4 suites** | **43** | **0** |
+
+### Files Developed by Member 1
+
+- [backend/algorithms/trie.js](backend/algorithms/trie.js)
+- [backend/algorithms/linearSearch.js](backend/algorithms/linearSearch.js)
+- [backend/algorithms/ranking.js](backend/algorithms/ranking.js)
+- [backend/algorithms/searchEngine.js](backend/algorithms/searchEngine.js)
+- [backend/tests/trie.test.js](backend/tests/trie.test.js)
+- [backend/tests/linearSearch.test.js](backend/tests/linearSearch.test.js)
+- [backend/tests/ranking.test.js](backend/tests/ranking.test.js)
+- [backend/tests/searchEngine.test.js](backend/tests/searchEngine.test.js)
+
+---
+
+## 6. Member 2 – Backend Setup & REST API Documentation
+
+### 6.1 Backend Setup Instructions (Windows PowerShell)
 
 All backend commands should be run from the `backend` folder:
 
@@ -63,67 +221,47 @@ All backend commands should be run from the `backend` folder:
 Set-Location backend
 ```
 
-### 1. Install dependencies
+1. **Install dependencies:**
+   ```powershell
+   npm.cmd install
+   ```
+2. **Configure environment variables (optional):**
+   Defaults are defined in [backend/.env.example](backend/.env.example) (`PORT=5000`, `DB_PATH=./db/smartsearch.db`). To customize them, copy `.env.example` to `.env`:
+   ```powershell
+   Copy-Item .env.example .env
+   ```
+3. **Seed the SQLite database:**
+   Loads the 10,000 products from [backend/data/products.json](backend/data/products.json) into `backend/db/smartsearch.db` using `INSERT OR IGNORE` inside a SQLite transaction (safe to re-run without duplicating IDs):
+   ```powershell
+   npm.cmd run seed
+   ```
+4. **Start the backend server:**
+   ```powershell
+   npm.cmd start
+   ```
+   For development with automatic restarts on file changes (`node --watch src/server.js`):
+   ```powershell
+   npm.cmd run dev
+   ```
+   The server listens on `http://localhost:5000` (or the `PORT` configured in `backend/.env`).
+5. **Run the benchmark script (optional):**
+   Generates/updates [backend/benchmarks/results.json](backend/benchmarks/results.json) consumed by `GET /api/benchmark`:
+   ```powershell
+   node benchmarks/benchmark.js
+   ```
+6. **Run the full backend test suite (algorithms + API integration):**
+   Tests must run sequentially (`--test-concurrency=1`) so integration suites sharing the SQLite database do not conflict:
+   ```powershell
+   npm.cmd test -- --test-concurrency=1
+   ```
 
-```powershell
-npm.cmd install
-```
-
-### 2. Configure environment variables (optional)
-
-Defaults are already defined in [backend/.env.example](backend/.env.example) (`PORT=5000`, `DB_PATH=./db/smartsearch.db`). To customize them, copy `.env.example` to `.env`:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-### 3. Seed the SQLite database
-
-Loads the 10,000 products from [backend/data/products.json](backend/data/products.json) into `backend/db/smartsearch.db`. Uses `INSERT OR IGNORE` inside a SQLite transaction, so it is safe to run multiple times without creating duplicate IDs:
-
-```powershell
-npm.cmd run seed
-```
-
-### 4. Start the backend server
-
-```powershell
-npm.cmd start
-```
-
-For development with automatic restarts on file changes (`node --watch src/server.js`):
-
-```powershell
-npm.cmd run dev
-```
-
-The server listens on `http://localhost:5000` (or the `PORT` configured in `backend/.env`).
-
-### 5. Run the benchmark script (optional)
-
-Generates/updates [backend/benchmarks/results.json](backend/benchmarks/results.json) consumed by `GET /api/benchmark`:
-
-```powershell
-node benchmarks/benchmark.js
-```
-
-### 6. Run the backend test suite
-
-Tests must run sequentially (`--test-concurrency=1`) so integration suites sharing the SQLite database do not conflict:
-
-```powershell
-npm.cmd test -- --test-concurrency=1
-```
-
----
-
-## 4. Implemented API Endpoints
+### 6.2 Implemented API Endpoints
 
 All endpoints return JSON. Unless noted otherwise, successful responses use `{ "success": true, ... }` and error responses use `{ "success": false, "message": "..." }`.
 
-### Health Check
+#### Health Check
 
-#### `GET /api/health`
+##### `GET /api/health`
 - **Purpose:** Verifies that the Express backend is running.
 - **Parameters:** None.
 - **Response (`200 OK`):**
@@ -134,11 +272,9 @@ All endpoints return JSON. Unless noted otherwise, successful responses use `{ "
   }
   ```
 
----
+#### Products (Inventory Management)
 
-### Products
-
-#### `GET /api/products`
+##### `GET /api/products`
 - **Purpose:** Lists products from SQLite ordered by `id ASC`, with optional filtering.
 - **Query Parameters:**
   - `category` *(optional, string)* — Case-insensitive exact match (`COLLATE NOCASE`). Leading/trailing whitespace is trimmed; blank strings are ignored.
@@ -163,7 +299,7 @@ All endpoints return JSON. Unless noted otherwise, successful responses use `{ "
   }
   ```
 
-#### `POST /api/products`
+##### `POST /api/products`
 - **Purpose:** Creates a new product in SQLite and synchronizes the in-memory search index.
 - **Request Body (JSON object):**
   - `name` *(required, non-empty string)*
@@ -190,10 +326,9 @@ All endpoints return JSON. Unless noted otherwise, successful responses use `{ "
   }
   ```
 
-#### `PATCH /api/products/:id`
+##### `PATCH /api/products/:id`
 - **Purpose:** Updates one or more product detail fields in SQLite and synchronizes the in-memory search index. Does **not** allow changing `stockQuantity`.
-- **Path Parameters:**
-  - `id` *(required, positive integer)*
+- **Path Parameters:** `id` *(required, positive integer)*
 - **Request Body (JSON object, at least one allowed field required):**
   - Allowed fields: `name`, `category`, `brand` (non-empty strings), `price` (finite number `>= 0`), `popularityScore`, `searchFrequency` (integers `>= 0`).
   - Passing `stockQuantity` returns `400 Bad Request` directing callers to `PATCH /api/products/:id/stock`.
@@ -215,12 +350,10 @@ All endpoints return JSON. Unless noted otherwise, successful responses use `{ "
   ```
 - **Not Found (`404 Not Found`):** Returned when no product exists with `:id`.
 
-#### `PATCH /api/products/:id/stock`
+##### `PATCH /api/products/:id/stock`
 - **Purpose:** Updates only `stockQuantity` for a product in SQLite and synchronizes the in-memory search index.
-- **Path Parameters:**
-  - `id` *(required, positive integer)*
-- **Request Body (JSON object):**
-  - `stockQuantity` *(required, integer `>= 0`)*
+- **Path Parameters:** `id` *(required, positive integer)*
+- **Request Body (JSON object):** `stockQuantity` *(required, integer `>= 0`)*
 - **Response (`200 OK`):**
   ```json
   {
@@ -239,17 +372,15 @@ All endpoints return JSON. Unless noted otherwise, successful responses use `{ "
   ```
 - **Not Found (`404 Not Found`):** Returned when no product exists with `:id`.
 
----
-
-### Search
+#### Search
 
 All search endpoints share query validation via [backend/src/middleware/validateSearchQuery.js](backend/src/middleware/validateSearchQuery.js):
 - `prefix` *(required, non-blank string)* — Case-insensitive prefix match. Leading whitespace is trimmed while trailing spaces (e.g., `"apple "`) are preserved.
 - `limit` *(optional, positive integer)* — Maximum number of returned results.
 
-#### `GET /api/search?prefix=...&limit=...`
-- **Purpose:** Primary ranked product search using the Trie index followed by inventory-aware ranking.
-- **Behavior:** Collects all matching products from the Trie, sorts the full match set using the ranking rules below, and then slices to `limit` (if provided) so top-ranked products are never truncated prematurely.
+##### `GET /api/search?prefix=...&limit=...`
+- **Purpose:** Primary ranked product search using the Trie index followed by inventory-aware ranking (`searchTrieRanked`).
+- **Behavior:** Collects all matching products from the Trie, sorts the full match set using the ranking rules in Section 5.4, and then slices to `limit` (if provided).
 - **Response (`200 OK`):**
   ```json
   {
@@ -270,21 +401,19 @@ All search endpoints share query validation via [backend/src/middleware/validate
   }
   ```
 
-#### `GET /api/search/trie?prefix=...&limit=...`
-- **Purpose:** Raw (unranked) Trie prefix search, useful for comparing raw retrieval behavior against Linear Search.
+##### `GET /api/search/trie?prefix=...&limit=...`
+- **Purpose:** Raw (unranked) Trie prefix search (`searchTrieRaw`), useful for comparing raw retrieval behavior against Linear Search.
 - **Behavior:** Returns matching products in Trie DFS traversal order without ranking, stopping early once `limit` matches are collected.
 - **Response (`200 OK`):** Same `{ "success": true, "count": ..., "data": [...] }` structure.
 
-#### `GET /api/search/linear?prefix=...&limit=...`
-- **Purpose:** Raw (unranked) sequential Linear Search over the initialized product array.
+##### `GET /api/search/linear?prefix=...&limit=...`
+- **Purpose:** Raw (unranked) sequential Linear Search (`searchLinearRaw`) over the initialized product array.
 - **Behavior:** Scans initialized products in array order without ranking, stopping early once `limit` matches are collected.
 - **Response (`200 OK`):** Same `{ "success": true, "count": ..., "data": [...] }` structure.
 
----
+#### Benchmark
 
-### Benchmark
-
-#### `GET /api/benchmark`
+##### `GET /api/benchmark`
 - **Purpose:** Returns the saved Trie vs. Linear Search benchmark results from [backend/benchmarks/results.json](backend/benchmarks/results.json). Does **not** re-run the benchmark script when requested.
 - **Parameters:** None.
 - **Response (`200 OK`):**
@@ -292,7 +421,7 @@ All search endpoints share query validation via [backend/src/middleware/validate
   {
     "success": true,
     "data": {
-      "generatedAt": "2026-12-11T17:47:18.354Z",
+      "generatedAt": "2026-12-12T09:09:44.676Z",
       "environment": { "nodeVersion": "v24.12.0", "platform": "win32", "arch": "x64" },
       "configuration": {
         "datasetPath": "backend/data/products.json",
@@ -311,7 +440,7 @@ All search endpoints share query validation via [backend/src/middleware/validate
         ]
       },
       "buildMetrics": [
-        { "datasetSize": 100, "indexedCount": 100, "trieBuildTimeMs": 2.2231 }
+        { "datasetSize": 100, "indexedCount": 100, "trieBuildTimeMs": 1.7899 }
       ],
       "results": [
         {
@@ -321,31 +450,29 @@ All search endpoints share query validation via [backend/src/middleware/validate
           "prefix": "m",
           "matchCount": 16,
           "idsMatched": true,
-          "trieAvgMs": 0.043494,
-          "linearAvgMs": 0.014877,
-          "speedupRatio": 0.34,
-          "trieBuildTimeMs": 2.2231
+          "trieAvgMs": 0.032262,
+          "linearAvgMs": 0.01326,
+          "speedupRatio": 0.41,
+          "trieBuildTimeMs": 1.7899
         }
       ],
       "summary": {
         "totalCases": 20,
-        "trieFasterCases": 11,
-        "linearFasterCases": 9,
+        "trieFasterCases": 15,
+        "linearFasterCases": 5,
         "equalLatencyCases": 0,
         "allIdsVerified": true,
-        "minSpeedupRatio": 0.25,
-        "maxSpeedupRatio": 6924.16
+        "minSpeedupRatio": 0.41,
+        "maxSpeedupRatio": 6912.25
       }
     }
   }
   ```
 - **Error Responses:** `404 Not Found` if `results.json` is missing; `500 Internal Server Error` if `results.json` contains invalid JSON or an invalid payload structure.
 
----
+#### Analytics
 
-### Analytics
-
-#### `GET /api/analytics`
+##### `GET /api/analytics`
 - **Purpose:** Returns real-time product, stock, category, and brand counts computed directly in SQLite via SQL aggregation (`COUNT(*)`, `COALESCE(SUM(CASE ...), 0)`, and `GROUP BY`) without loading all product rows into JavaScript.
 - **Parameters:** None.
 - **Response (`200 OK`):**
@@ -373,90 +500,7 @@ All search endpoints share query validation via [backend/src/middleware/validate
   ```
   *(Groups in `categoryCounts` and `brandCounts` are ordered by `count DESC`, then alphabetically ascending.)*
 
----
-
-## 5. Inventory-Aware Ranking Rules
-
-Implemented in [backend/algorithms/ranking.js](backend/algorithms/ranking.js) and applied by `GET /api/search`:
-
-1. **Stock availability first:** In-stock products (`stockQuantity > 0`) are always ranked ahead of out-of-stock products (`stockQuantity === 0`).
-2. **Popularity (`popularityScore` descending):** Higher popularity ranks higher within the same stock tier.
-3. **Search frequency (`searchFrequency` descending):** Higher search frequency breaks ties in stock status and popularity.
-4. **Product ID (`id` ascending):** Deterministic tie-breaker when all previous fields are equal.
-
-- **Complexity:** `O(R log R)` time and `O(R)` space (where `R` is the number of matched candidate products), without mutating the source dataset.
-
----
-
-## 6. Search Algorithms & Benchmark Methodology
-
-### Algorithm Complexity
-
-| Operation | Time Complexity | Space Complexity | Notes |
-| :--- | :--- | :--- | :--- |
-| Trie Build (`initializeSearchEngine`) | `O(N * L)` | `O(T + N)` | `N` = products, `L` = avg name length, `T` = total distinct-prefix characters |
-| Trie Raw Search (`searchTrieRaw`) | `O(P + M)` | `O(H + K)` | `P` = prefix length, `M` = nodes/products visited in matching subtree, `H` = subtree height, `K` = returned matches |
-| Linear Raw Search (`searchLinearRaw`) | `O(N * (L + P))` | `O(K + L + P)` | Scans array sequentially, normalizing each product name on each query |
-| Ranked Search (`searchTrieRanked`) | `O(P + M + R log R)` | `O(H + R)` | Retrieves all `R` matches before sorting and slicing to `limit` |
-
-### Benchmark Methodology ([backend/benchmarks/benchmark.js](backend/benchmarks/benchmark.js))
-
-- **Dataset subsets:** Tests slices of `100`, `500`, `1,000`, `5,000`, and `10,000` products from [backend/data/products.json](backend/data/products.json).
-- **Derived prefixes:** Selects real prefixes from product names in the smallest subset (`"m"` for 1 char, `"iph"` for 3 chars, `"iphone"` for 6 chars) plus `"zzz"` verified to have 0 matches across all 10,000 products.
-- **Fair timing controls:**
-  - Measures `initializeSearchEngine(subset)` separately using `performance.now()` (`perf_hooks`).
-  - Verifies identical returned product IDs (order-independent) before timing.
-  - Runs `100` warm-up iterations per algorithm per query before measurement.
-  - Measures `500` iterations per algorithm per query (`10` rounds × `50` calls), alternating which algorithm runs first each round.
-  - Omits `limit` so both algorithms collect every matching product.
-
----
-
-## 7. Actual Benchmark Findings (`backend/benchmarks/results.json`)
-
-Measured on `2026-12-11T17:47:18.354Z` (Node `v24.12.0`, `win32 x64`). All `20 / 20` cases passed product ID parity verification. Overall, Trie was faster in **11 / 20** cases and Linear Search was faster in **9 / 20** cases (`Linear Avg / Trie Avg` speedup ranged from `0.25x` to `6924.16x`).
-
-### Build Time by Dataset Size
-
-| Dataset Size | Trie Build Time (ms) |
-| ---: | ---: |
-| 100 | 2.2231 |
-| 500 | 9.0421 |
-| 1,000 | 15.0725 |
-| 5,000 | 72.9711 |
-| 10,000 | 146.2555 |
-
-### Selected Search Latency Measurements
-
-| Dataset Size | Prefix | Matches | Trie Avg (ms) | Linear Avg (ms) | Speedup (`Linear / Trie`) |
-| ---: | :--- | ---: | ---: | ---: | ---: |
-| 100 | `"m"` (1 char) | 16 | 0.043494 | 0.014877 | 0.34x |
-| 100 | `"iph"` (3 chars) | 8 | 0.011068 | 0.006681 | 0.60x |
-| 100 | `"iphone"` (6 chars) | 8 | 0.012884 | 0.007116 | 0.55x |
-| 100 | `"zzz"` (no-match) | 0 | 0.000491 | 0.005820 | 11.86x |
-| 1,000 | `"m"` (1 char) | 91 | 0.217333 | 0.089602 | 0.41x |
-| 1,000 | `"iph"` (3 chars) | 50 | 0.062965 | 0.089673 | 1.42x |
-| 1,000 | `"iphone"` (6 chars) | 50 | 0.070623 | 0.099845 | 1.41x |
-| 1,000 | `"zzz"` (no-match) | 0 | 0.000134 | 0.091919 | 685.96x |
-| 5,000 | `"m"` (1 char) | 447 | 1.823419 | 0.574074 | 0.31x |
-| 5,000 | `"iph"` (3 chars) | 237 | 0.476004 | 0.532227 | 1.12x |
-| 5,000 | `"iphone"` (6 chars) | 237 | 0.568695 | 0.569809 | 1.00x |
-| 5,000 | `"zzz"` (no-match) | 0 | 0.000131 | 0.532761 | 4073.10x |
-| 10,000 | `"m"` (1 char) | 880 | 3.007963 | 1.369268 | 0.46x |
-| 10,000 | `"iph"` (3 chars) | 471 | 0.706677 | 1.066962 | 1.51x |
-| 10,000 | `"iphone"` (6 chars) | 471 | 0.606828 | 1.146496 | 1.89x |
-| 10,000 | `"zzz"` (no-match) | 0 | 0.000155 | 1.071860 | 6924.16x |
-
-**Key takeaway from the measured data:**
-- On **unmatched prefixes (`"zzz"`)**, the Trie finishes in `0.0001–0.0005 ms` because it stops at the first missing character, outperforming Linear Search by `11.86x` (100 items) up to `6924.16x` (10,000 items).
-- On **specific prefixes (`"iph"`, `"iphone"`) at 1,000 and 10,000 products**, the Trie is faster (`1.41x–1.89x`).
-- On **small datasets (`100`, `500`)** and on the **broad 1-character prefix (`"m"`, matching 880 / 10,000 items)** without a result limit, Linear Search was faster (`0.25x–0.46x` on `"m"`) because traversing a large Trie subtree with an iterative stack and `Array.from(node.children.values())` per node has higher constant-factor overhead than scanning a flat array.
-
----
-
-## 8. Validation Errors & Common Setup Issues
-
-### Validation & Error Responses
+### 6.3 Validation Errors & Common Setup Issues
 
 | Status | Trigger | Example Message |
 | :---: | :--- | :--- |
@@ -469,22 +513,76 @@ Measured on `2026-12-11T17:47:18.354Z` (Node `v24.12.0`, `win32 x64`). All `20 /
 | `409` | SQLite unique/primary key conflict on `POST /api/products` | `"Product conflict: a product with this unique identifier already exists"` |
 | `500` | Invalid JSON/structure in `results.json` or unhandled DB/server error | `"Benchmark results file contains invalid JSON."` / `"Internal server error"` |
 
-### Common Setup Issues (Windows PowerShell)
+#### Common Setup Issues (Windows PowerShell)
 
-1. **`npm` blocked by PowerShell execution policy (`npm.ps1 cannot be loaded`):**
-   Use `npm.cmd` instead of `npm` (e.g., `npm.cmd install`, `npm.cmd run seed`, `npm.cmd test -- --test-concurrency=1`).
-2. **`GET /api/benchmark` returns `404`:**
-   `backend/benchmarks/results.json` has not been generated yet. Run `node benchmarks/benchmark.js` from `backend/`.
-3. **Database has `0` products on startup or `GET /api/analytics`:**
-   Run `npm.cmd run seed` from `backend/` to populate `backend/db/smartsearch.db`.
-4. **Tests fail when run in parallel:**
-   Always pass `--test-concurrency=1` (`npm.cmd test -- --test-concurrency=1`) so integration test files execute sequentially against SQLite.
-5. **`ExperimentalWarning: SQLite is an experimental feature` in console output:**
-   Expected informational warning from Node.js `node:sqlite`; ensure you are using a Node.js version that includes `node:sqlite` (tested on `v24.12.0`).
+1. **`npm` blocked by PowerShell execution policy (`npm.ps1 cannot be loaded`):** Use `npm.cmd` instead of `npm` (e.g., `npm.cmd install`, `npm.cmd run seed`, `npm.cmd test -- --test-concurrency=1`).
+2. **`GET /api/benchmark` returns `404`:** `backend/benchmarks/results.json` has not been generated yet. Run `node benchmarks/benchmark.js` from `backend/`.
+3. **Database has `0` products on startup or `GET /api/analytics`:** Run `npm.cmd run seed` from `backend/` to populate `backend/db/smartsearch.db`.
+4. **Tests fail when run in parallel:** Always pass `--test-concurrency=1` (`npm.cmd test -- --test-concurrency=1`) so integration test files execute sequentially against SQLite.
+5. **`ExperimentalWarning: SQLite is an experimental feature` in console output:** Expected informational warning from Node.js `node:sqlite`; ensure you are using a Node.js version that includes `node:sqlite` (requires Node.js `>= 22.5.0`, tested on `v24.12.0` and `v26.15.0`).
 
 ---
 
-## 9. Team Member 3 – Frontend Developer
+## 7. Trie vs. Linear Search Benchmark
+
+### 7.1 Benchmark Methodology ([backend/benchmarks/benchmark.js](backend/benchmarks/benchmark.js))
+
+- **Dataset subsets:** Tests slices of `100`, `500`, `1,000`, `5,000`, and `10,000` products from [backend/data/products.json](backend/data/products.json).
+- **Derived prefixes:** Selects real prefixes from product names in the smallest subset (`"m"` for 1 char, `"iph"` for 3 chars, `"iphone"` for 6 chars) plus `"zzz"` verified to have 0 matches across all 10,000 products.
+- **Fair timing controls:**
+  - Measures `initializeSearchEngine(subset)` separately using `performance.now()` (`perf_hooks`).
+  - Verifies identical returned product IDs (order-independent) before timing.
+  - Runs `100` warm-up iterations per algorithm per query before measurement.
+  - Measures `500` iterations per algorithm per query (`10` alternating rounds × `50` calls), switching which algorithm runs first each round.
+  - Omits `limit` so both algorithms collect every matching product (`searchTrieRaw` vs. `searchLinearRaw`).
+
+### 7.2 Actual Benchmark Findings ([backend/benchmarks/results.json](backend/benchmarks/results.json))
+
+Measured on `2026-12-12T09:09:44.676Z` (Node `v24.12.0`, `win32 x64`). All `20 / 20` cases passed product ID parity verification (`allIdsVerified: true`). Overall, Trie was faster in **15 / 20** cases and Linear Search was faster in **5 / 20** cases (`Linear Avg / Trie Avg` speedup ranged from `0.41x` to `6912.25x`).
+
+#### Build Time by Dataset Size
+
+| Dataset Size | Indexed Count | Trie Build Time (ms) |
+| ---: | ---: | ---: |
+| 100 | 100 | 1.7899 |
+| 500 | 500 | 8.5000 |
+| 1,000 | 1,000 | 5.0159 |
+| 5,000 | 5,000 | 23.5179 |
+| 10,000 | 10,000 | 46.0782 |
+
+#### Search Latency Measurements
+
+| Dataset Size | Prefix | Matches | Trie Avg (ms) | Linear Avg (ms) | Speedup (`Linear / Trie`) |
+| ---: | :--- | ---: | ---: | ---: | ---: |
+| 100 | `"m"` (1 char) | 16 | 0.032262 | 0.013260 | 0.41x |
+| 100 | `"iph"` (3 chars) | 8 | 0.019332 | 0.022039 | 1.14x |
+| 100 | `"iphone"` (6 chars) | 8 | 0.008959 | 0.005727 | 0.64x |
+| 100 | `"zzz"` (no-match) | 0 | 0.000082 | 0.004792 | 58.29x |
+| 500 | `"m"` (1 char) | 53 | 0.042008 | 0.026357 | 0.63x |
+| 500 | `"iph"` (3 chars) | 29 | 0.017794 | 0.025384 | 1.43x |
+| 500 | `"iphone"` (6 chars) | 29 | 0.018021 | 0.027118 | 1.50x |
+| 500 | `"zzz"` (no-match) | 0 | 0.000087 | 0.026289 | 302.86x |
+| 1,000 | `"m"` (1 char) | 91 | 0.091717 | 0.067113 | 0.73x |
+| 1,000 | `"iph"` (3 chars) | 50 | 0.034984 | 0.068824 | 1.97x |
+| 1,000 | `"iphone"` (6 chars) | 50 | 0.034303 | 0.065334 | 1.90x |
+| 1,000 | `"zzz"` (no-match) | 0 | 0.000097 | 0.056187 | 580.44x |
+| 5,000 | `"m"` (1 char) | 447 | 0.413867 | 0.402694 | 0.97x |
+| 5,000 | `"iph"` (3 chars) | 237 | 0.139030 | 0.401243 | 2.89x |
+| 5,000 | `"iphone"` (6 chars) | 237 | 0.136709 | 0.374796 | 2.74x |
+| 5,000 | `"zzz"` (no-match) | 0 | 0.000115 | 0.307306 | 2672.22x |
+| 10,000 | `"m"` (1 char) | 880 | 0.578908 | 0.791717 | 1.37x |
+| 10,000 | `"iph"` (3 chars) | 471 | 0.313742 | 0.931391 | 2.97x |
+| 10,000 | `"iphone"` (6 chars) | 471 | 0.340264 | 1.211580 | 3.56x |
+| 10,000 | `"zzz"` (no-match) | 0 | 0.000159 | 1.097665 | 6912.25x |
+
+**Key takeaway from the measured data:**
+- On **unmatched prefixes (`"zzz"`)**, the Trie finishes in `0.00008–0.00016 ms` because it exits at the first missing character, outperforming Linear Search by `58.29x` (100 items) up to `6912.25x` (10,000 items).
+- On **specific prefixes (`"iph"`, `"iphone"`)**, the Trie scales far better as catalog size grows, reaching `2.97x` (`"iph"`) and `3.56x` (`"iphone"`) faster than Linear Search at `10,000` products.
+- On **small datasets (`100–5,000`) for the broad 1-character prefix (`"m"`)** (and `"iphone"` at `100` items), Linear Search was faster (`0.41x–0.97x`) because traversing a broad Trie subtree with an iterative stack and `Array.from(node.children.values())` has higher constant-factor overhead when many items match; by `10,000` items, the Trie pulls ahead even on `"m"` (`1.37x`).
+
+---
+
+## 8. Member 3 – Frontend Application & Setup
 
 **Name:** MD Gaffar  
 **Role:** Member 3 – Frontend Developer  
@@ -492,42 +590,63 @@ Measured on `2026-12-11T17:47:18.354Z` (Node `v24.12.0`, `win32 x64`). All `20 /
 **Department:** Artificial Intelligence and Machine Learning (AIML)  
 **GitHub:** https://github.com/mdgaffar7869
 
-### Frontend Contributions & Implemented Features
+### 8.1 Frontend Setup Instructions (Windows PowerShell)
 
-1. **Product Search Dashboard** (`frontend/src/components/SearchDashboard.jsx`, `SearchBar.jsx`, `ProductCard.jsx`, `ProductGrid.jsx`)
-   - Developed the interactive product search interface using React.js.
-   - Implemented 250ms debounced live autocomplete suggestions with prefix highlighting and keyboard navigation.
-   - Added **Ranked Search** (`GET /api/search`), **Trie Search** (`GET /api/search/trie`), and **Linear Search** (`GET /api/search/linear`) modes with configurable result limits.
-   - Displayed product cards with product name, brand, category, price, stock quantity, popularity/search metrics, and clear in-stock, low-stock, and out-of-stock highlighting.
+Run frontend commands from the `frontend` folder (with the backend server running on port `5000` for local development):
 
-2. **Inventory Management** (`frontend/src/components/InventoryDashboard.jsx`, `ProductFormModal.jsx`, `StockUpdateModal.jsx`)
-   - Developed the inventory management dashboard connected to `GET /api/products`.
-   - Implemented product listing in a responsive table, quick catalog search, category and brand filters, and client-side pagination across the 10,000-product dataset.
-   - Added validated forms to create new products (`POST /api/products`), edit product details (`PATCH /api/products/:id`), and update stock quantities separately (`PATCH /api/products/:id/stock`) with automatic catalog refresh and feedback alerts.
+```powershell
+Set-Location frontend
+```
 
-3. **Analytics Dashboard** (`frontend/src/components/AnalyticsDashboard.jsx`)
-   - Built real-time inventory analytics visualizations using **Recharts** powered by `GET /api/analytics`.
-   - Displayed summary KPI cards for total products, in-stock products, out-of-stock products, and category/brand diversity.
-   - Added a stock availability donut/pie chart, a category-wise product bar chart, a brand distribution chart with Top 10 / Top 20 / All filtering, and exact breakdown tables.
+1. **Install dependencies:**
+   ```powershell
+   npm.cmd install
+   ```
+2. **Configure API base URL (optional for local dev):**
+   See [frontend/.env.example](frontend/.env.example):
+   - By default (or with `VITE_API_BASE_URL=/api`), [frontend/vite.config.js](frontend/vite.config.js) proxies `/api` requests on `http://localhost:5173` to `http://localhost:5000`.
+   - For separate backend deployments, set `VITE_API_BASE_URL` to your backend origin (e.g., `https://smartsearch-ijn8.onrender.com`); `resolveApiBaseUrl` in [frontend/src/services/api.js](frontend/src/services/api.js) automatically normalizes trailing slashes and appends `/api` if omitted.
+3. **Start the development server:**
+   ```powershell
+   npm.cmd run dev
+   ```
+4. **Build for production:**
+   ```powershell
+   npm.cmd run build
+   ```
+   Preview the production bundle locally with `npm.cmd run preview`.
 
-4. **Benchmark Dashboard** (`frontend/src/components/BenchmarkDashboard.jsx`)
-   - Built a performance comparison dashboard using **Recharts** powered by `GET /api/benchmark`.
-   - Visualized Trie Search vs. Linear Search average execution times, scaling latency from 100 to 10,000 products, speedup ratios, result ID parity, and Trie build times.
-   - Added interactive dataset-size and prefix filters alongside a detailed comparison table.
+### 8.2 Frontend Contributions & Implemented Features
 
-5. **Frontend Integration & Architecture** (`frontend/src/services/api.js`, `Header.jsx`, `App.jsx`, `vite.config.js`)
-   - Connected the React frontend with the existing Node.js and Express.js REST APIs through a centralized `fetch` service with error handling and `AbortController` request cancellation.
-   - Configured **Vite** (`localhost:5173`) with a `/api` development proxy to `http://localhost:5000` to integrate cleanly with the existing SQLite-backed backend without modifying backend files.
-   - Built a responsive multi-tab UI and header with live backend health status (`GET /api/health`).
+1. **Product Search Dashboard** ([SearchDashboard.jsx](frontend/src/components/SearchDashboard.jsx), [SearchBar.jsx](frontend/src/components/SearchBar.jsx), [ProductCard.jsx](frontend/src/components/ProductCard.jsx), [ProductGrid.jsx](frontend/src/components/ProductGrid.jsx))
+   - Interactive product search interface built with React.js.
+   - 250ms debounced live autocomplete suggestions (`limit=8`) with prefix highlighting and keyboard navigation (`ArrowUp`, `ArrowDown`, `Enter`, `Escape`).
+   - **Ranked Search** (`GET /api/search`), **Trie Search** (`GET /api/search/trie`), and **Linear Search** (`GET /api/search/linear`) modes with configurable result limits (`12`, `24`, `48`, `100`).
+   - Product cards displaying name, brand, category, formatted price, stock quantity, popularity/search metrics, and In Stock / Low Stock / Out of Stock badges, plus skeleton loading, error/retry, idle, and empty states.
 
-### Technologies & How They Were Used
+2. **Inventory Management** ([InventoryDashboard.jsx](frontend/src/components/InventoryDashboard.jsx), [ProductFormModal.jsx](frontend/src/components/ProductFormModal.jsx), [StockUpdateModal.jsx](frontend/src/components/StockUpdateModal.jsx))
+   - Connected to `GET /api/products` with responsive table display, quick catalog filtering (ID, name, brand, category), category/brand dropdown filters, and client-side pagination across the 10,000-product dataset.
+   - Validated modals to create products (`POST /api/products`), edit product details (`PATCH /api/products/:id` without modifying `stockQuantity`), and update stock quantities separately (`PATCH /api/products/:id/stock` with quick adjustments) with automatic catalog refresh and feedback banners.
 
-- **React.js** – Building modular frontend components, state management, and the four interactive dashboards.
-- **JavaScript** – Implementing debounced autocomplete, API integration, form validation, pagination, filtering, and UI interactions.
-- **Vite** – Running the local development server (`port 5173`), proxying `/api` requests, and building production bundles.
-- **Recharts** – Creating responsive bar, line, and pie charts with tooltips for the Analytics and Benchmark dashboards.
-- **Node.js and Express.js** – Consuming and integrating with the existing backend REST APIs (`GET /api/health`, `/api/search*`, `/api/products*`, `/api/analytics`, `/api/benchmark`).
-- **SQLite** – Working with the existing project database through the backend APIs for live inventory updates and analytics.
-- **Git and GitHub** – Version control, branch workflow (`member3-frontend`), and team collaboration.
+3. **Analytics Dashboard** ([AnalyticsDashboard.jsx](frontend/src/components/AnalyticsDashboard.jsx))
+   - Real-time inventory visualizations using **Recharts** powered by `GET /api/analytics`.
+   - Summary KPI cards (total, in-stock, out-of-stock, category/brand counts), stock availability donut/pie chart, category bar chart, horizontal brand distribution chart (`Top 10`, `Top 20`, `All`), and exact breakdown tables.
 
+4. **Benchmark Dashboard** ([BenchmarkDashboard.jsx](frontend/src/components/BenchmarkDashboard.jsx))
+   - Interactive performance comparison dashboard using **Recharts** powered by `GET /api/benchmark`.
+   - Visualizes Trie vs. Linear average query latency bar charts by dataset size, scaling latency line charts from `100` to `10,000` products by prefix, speedup ratios, `100%` result ID parity status, Trie build times, and a filterable comparison table.
 
+5. **Frontend Integration & Architecture** ([api.js](frontend/src/services/api.js), [Header.jsx](frontend/src/components/Header.jsx), [App.jsx](frontend/src/App.jsx), [vite.config.js](frontend/vite.config.js))
+   - Centralized `fetch` service with `AbortController` request cancellation and consistent JSON error handling.
+   - Vite (`localhost:5173`) `/api` development proxy to `http://localhost:5000` and configurable `VITE_API_BASE_URL` resolution for production builds.
+   - Responsive four-tab UI and header with live backend health status (`GET /api/health`).
+
+### 8.3 Technologies & How They Were Used
+
+- **React.js** – Modular component architecture, hooks state management, and four interactive dashboards.
+- **JavaScript** – Debounced autocomplete, API integration, form validation, pagination, filtering, and UI interactions.
+- **Vite** – Local development server (`port 5173`), `/api` proxy, and production bundling.
+- **Recharts** – Responsive bar, line, and pie charts with tooltips for the Analytics and Benchmark dashboards.
+- **Node.js & Express.js** – Consuming backend REST APIs (`GET /api/health`, `/api/search*`, `/api/products*`, `/api/analytics`, `/api/benchmark`).
+- **SQLite** – Persisting live inventory updates and serving SQL-aggregated analytics via backend APIs.
+- **Git & GitHub** – Branch workflow and team integration.
