@@ -4,6 +4,17 @@ SearchSmart X is a full-stack, inventory-aware e-commerce product search and cat
 
 ---
 
+## Problem Statement
+
+E-commerce catalogs with thousands of SKUs require instant autocomplete and prefix search as users type, often issuing a new query on every keystroke. Two common bottlenecks degrade user experience in naive search implementations:
+
+1. **Inefficient Repeated Prefix Scans:** Scanning an entire catalog sequentially (`O(N * (L + P))`) or running repeated database queries on every keystroke wastes CPU cycles as catalog size `N` grows—especially on misses (`0` matching products) or selective prefixes where the search must still inspect all `N` records.
+2. **Inventory-Unaware Search Results:** Returning matches in arbitrary insertion order or alphabetical order frequently surfaces out-of-stock (`stockQuantity === 0`) or low-demand items above available, popular products, hurting conversion and catalog usability.
+
+**SearchSmart X** addresses both problems by indexing normalized product names and brands in an in-memory dual-root **Trie** (`O(P + M)` raw prefix retrieval) decoupled from a deterministic **inventory-aware ranking** pipeline (`stockQuantity > 0` first, then `popularityScore`, `searchFrequency`, and `id`), backed by SQLite persistence and empirical benchmarking against a Linear Search baseline.
+
+---
+
 ## 1. Project Overview & Objectives
 
 - **Fast Prefix Lookup:** Support case-insensitive prefix search across both **product names** and **product brands** using a dual-root Trie (`O(P + M)`), alongside a sequential Linear Search baseline (`O(N * (L + P))`).
@@ -582,6 +593,49 @@ Measured on `2026-12-12T09:09:44.676Z` (Node `v24.12.0`, `win32 x64`). All `20 /
 
 ---
 
+## Why We Selected Trie
+
+SearchSmart X uses an in-memory **dual-root Trie (Prefix Tree)** (`root` for `product.name` and `brandRoot` for `product.brand` in [backend/algorithms/trie.js](backend/algorithms/trie.js)) as its primary search data structure. Its selection is based on prefix-lookup characteristics compared against common alternatives:
+
+| Approach | Prefix Lookup Time | Extra Index Space | Comparison with SearchSmart X's Dual-Root Trie |
+| :--- | :--- | :--- | :--- |
+| **Dual-Root Trie (Actual Implementation)** | `O(P + M)` | `O(T + N)` | Walks `P` prefix characters directly to the matching subtree, exits immediately on non-matching prefixes (`0.000159 ms` for `"zzz"` at 10k items), and supports both `name` and `brand` prefix search with duplicate-name handling (`TrieNode.products[]`) and `Set` ID deduplication. |
+| **Linear Search (Implemented Baseline)** | `O(N * (L + P))` | `O(1)` extra index (`O(N)` array already held) | Implemented in [backend/algorithms/linearSearch.js](backend/algorithms/linearSearch.js) for benchmarking and comparison. Scans every product and normalizes strings on each query, scaling linearly with `N` (`1.097665 ms` on `"zzz"` at 10k items vs. `0.000159 ms` for Trie). |
+| **SQL Prefix Search (`LIKE 'prefix%'`) (Alternative, Not Used)** | Depends on B-Tree index (`O(log N + M)`) or full table scan (`O(N)`) | B-Tree index on normalized column(s) | Requires a SQLite round-trip and row hydration on every keystroke, and a standard SQLite `TEXT` index requires normalized expression/collation indexing across two columns (`name` and `brand`) to avoid table scans. SearchSmart X reserves SQLite for durable writes and `GROUP BY` analytics, serving search reads from memory. |
+| **Sorted Array + Binary Search (Alternative, Not Used)** | `O(P log N + M)` | `O(N)` per index | Binary search can locate a prefix range (`lower_bound` / `upper_bound`), but maintaining sorted order on live `POST`/`PATCH` mutations requires `O(N)` array shifts unless rebuilt, and dual-field (`name` + `brand`) lookups require two separate sorted arrays. A Trie avoids array shifting and naturally shares character prefixes. |
+
+*Note:* Only the **Dual-Root Trie** and **Linear Search** are implemented in SearchSmart X; SQL `LIKE` search and sorted-array binary search are architectural alternatives evaluated during design, not implemented code paths.
+
+---
+
+## Trade-offs & Optimisations
+
+### 1. Trie Memory Overhead vs. Query Latency
+- **Trade-off:** Maintaining two Trie roots (`root` for names, `brandRoot` for brands) plus the `indexedProducts` array in [backend/algorithms/searchEngine.js](backend/algorithms/searchEngine.js) uses `O(T + N)` memory, where `T` is the total distinct prefix characters across names and brands and `N` is the catalog size. By contrast, Linear Search requires no auxiliary tree nodes.
+- **Mitigation / Optimization:** `TrieNode` stores references to the original product objects rather than cloning fields, uses `Map<string, TrieNode>` (preventing prototype-key collisions such as `"constructor"` or `"toString"`), and prunes empty nodes bottom-up in `_removeFromRoot()` when products are removed or updated.
+
+### 2. Prefix Matching vs. Substring / Fuzzy Search
+- **Trade-off:** A standard Trie matches **prefixes** (`"iph"` → `"iPhone 16 Pro"`, `"app"` → `"Apple"`), not arbitrary mid-string substrings (`"pro"` matching `"AirPods Pro"`) or typo-tolerant fuzzy queries.
+- **Optimization:** Indexing both `product.name` and `product.brand` in separate roots allows brand-led queries (e.g., searching `"Samsung"` or `"Apple"`) to match products whose names do not start with the brand name, without paying the memory/index-build blowup of suffix trees or n-gram inverted indices.
+
+### 3. Ranking and Sorting Cost (`O(R log R)`)
+- **Trade-off:** In `searchTrieRanked()` ([backend/algorithms/searchEngine.js](backend/algorithms/searchEngine.js)), applying `limit` *before* ranking would discard high-scoring in-stock items located deeper in the Trie. Consequently, ranked search collects all `R` matching products first and sorts the full match array via `rankProducts()` (`O(R log R)`) before slicing to `limit`.
+- **Potential Optimization:** For broad prefixes where `R` is large and `limit = K` is small (e.g., `K = 8` autocomplete suggestions), replacing a full `O(R log R)` sort with a bounded size-`K` min-heap (`O(R log K)`) or caching ranked results for hot short prefixes would reduce sorting overhead without changing result order.
+
+### 4. Full Search-Index Rebuild After Product Writes
+- **Trade-off:** In the current backend ([backend/src/controllers/productController.js](backend/src/controllers/productController.js) and [backend/src/services/searchService.js](backend/src/services/searchService.js)), every `POST /api/products`, `PATCH /api/products/:id`, and `PATCH /api/products/:id/stock` calls `syncSearchIndex()`, which delegates to `initializeSearchIndex()`. That reloads all products from SQLite and rebuilds the entire Trie and `indexedProducts` array (`46.0782 ms` measured build time at `10,000` items) rather than mutating only the affected record.
+- **Why / Optimization Path:** Full reload guarantees strict parity between SQLite and memory after writes and is acceptable for a 10,000-item catalog with infrequent inventory edits. At larger scale or higher write throughput, `searchService.js` can call `insertProduct()` and `updateProduct()`—which are already implemented in [backend/algorithms/trie.js](backend/algorithms/trie.js)—to perform `O(L)` incremental updates instead of `O(N * L)` full rebuilds.
+
+### 5. Cases Where Linear Search Outperforms Trie
+- **Measured Observation:** In [backend/benchmarks/results.json](backend/benchmarks/results.json), Linear Search beat the Trie in **5 / 20** benchmark cases: broad 1-character prefix `"m"` on datasets of `100` (`0.41x`), `500` (`0.63x`), `1,000` (`0.73x`), and `5,000` (`0.97x`) items, and `"iphone"` at `100` items (`0.64x`).
+- **Root Cause & Optimization:** When a broad prefix matches a large subtree on a small array, `_collectPrefixMatches()` incurs per-node DFS stack operations, `Set` lookups, and `Array.from(node.children.values())` array allocations at every visited node ([backend/algorithms/trie.js](backend/algorithms/trie.js)), whereas a tight `for` loop over a small array has minimal constant overhead and good CPU cache locality. At `10,000` products, asymptotic scaling takes over and the Trie wins across every tested prefix (`1.37x` on `"m"`, `2.97x` on `"iph"`, `3.56x` on `"iphone"`, and `6912.25x` on `"zzz"`). Avoiding `Array.from()` allocation during DFS (iterating `node.children.values()` directly or caching child arrays) would further reduce Trie constant factors.
+
+### 6. Render Free-Tier SQLite Ephemeral Persistence & Startup Seeding
+- **Trade-off:** SQLite (`node:sqlite` via [backend/db/database.js](backend/db/database.js)) keeps setup zero-dependency and runs SQL `GROUP BY` analytics locally in milliseconds, but on Render's free tier the container filesystem is ephemeral.
+- **Mitigation:** On server startup, `initializeStartupState()` in [backend/src/server.js](backend/src/server.js) checks `seedIfEmpty()` ([backend/db/seed.js](backend/db/seed.js)) and automatically seeds all `10,000` products from [backend/data/products.json](backend/data/products.json) whenever the `products` table is empty. Any products or stock edits written at runtime do not survive a Render filesystem reset or redeploy.
+
+---
+
 ## 8. Member 3 – Frontend Application & Setup
 
 **Name:** MD Gaffar  
@@ -650,3 +704,26 @@ Set-Location frontend
 - **Node.js & Express.js** – Consuming backend REST APIs (`GET /api/health`, `/api/search*`, `/api/products*`, `/api/analytics`, `/api/benchmark`).
 - **SQLite** – Persisting live inventory updates and serving SQL-aggregated analytics via backend APIs.
 - **Git & GitHub** – Branch workflow and team integration.
+
+---
+
+## 9. Application Screenshots
+
+### Product Search Dashboard
+
+![SearchSmart X Product Search](docs/images/searchsmartx-product-search.png)
+
+---
+
+## Live Deployment
+
+SearchSmart X is deployed across free hosting tiers (React + Vite SPA on Vercel, Node.js + Express + SQLite API on Render):
+
+- **Frontend Application (Vercel):** https://smart-search-vu9e.vercel.app/
+- **Backend Health Check (Render):** https://smartsearch-ijn8.onrender.com/api/health
+- **Frontend API Configuration:** Production builds point `VITE_API_BASE_URL` to `https://smartsearch-ijn8.onrender.com` (normalized to `/api` by `resolveApiBaseUrl` in [frontend/src/services/api.js](frontend/src/services/api.js)).
+
+### Free-Tier Operational Notes
+
+- **Render Cold Starts:** Render's free web service tier spins down after periods of inactivity. The first request after idle spin-down can experience a noticeable cold-start delay while Node.js boots, seeds SQLite if empty, and builds the in-memory Trie for 10,000 products (`~46 ms` index build time once Node is running).
+- **Ephemeral SQLite Storage:** Render's free tier does not provide persistent disk storage across instance restarts, container replacements, or redeploys. Any products created (`POST /api/products`) or updated (`PATCH /api/products/:id`, `PATCH /api/products/:id/stock`) are persisted only for the lifetime of the current container filesystem and **do not survive filesystem resets**. When a fresh instance starts with an empty database, `initializeStartupState()` in [backend/src/server.js](backend/src/server.js) automatically runs `seedIfEmpty()` to restore the baseline 10,000-product catalog from [backend/data/products.json](backend/data/products.json).
